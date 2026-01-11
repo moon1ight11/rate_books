@@ -6,13 +6,13 @@ import (
 )
 
 // получение автора по id
-func (db *Repo) GetAuthorByID(authorID uuid.UUID) (Author, error) {
+func (db *Repo) GetAuthorByID(authorID uuid.UUID) (GetAuthor, error) {
 	query := `
 				SELECT id, surname, name, country, year_born, description
 				FROM rate_books.authors
 				WHERE id = $1
 			`
-	var author Author
+	var author GetAuthor
 	err := db.DB.QueryRow(query, authorID).Scan(
 		&author.ID,
 		&author.Surname,
@@ -22,14 +22,14 @@ func (db *Repo) GetAuthorByID(authorID uuid.UUID) (Author, error) {
 		&author.Description,
 	)
 	if err != nil {
-		return Author{}, fmt.Errorf("error in GetAuthorByID query: %w", err)
+		return GetAuthor{}, fmt.Errorf("error in GetAuthorByID query: %w", err)
 	}
 
 	return author, nil
 }
 
 // получение списка всех авторов пользователя
-func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]Author, error) {
+func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]GetAuthor, error) {
 	query := `
 				SELECT DISTINCT 
 					a.id, 
@@ -40,9 +40,9 @@ func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]Author, error) {
 					a.description
 				FROM rate_books.authors a
 				JOIN rate_books.books b ON a.id = b.author_id
-				WHERE b.owner_id = $1
+				WHERE b.user_id = $1
 			`
-	var authors []Author
+	var authors []GetAuthor
 	rows, err := db.DB.Query(query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("error in GetAuthorsByUser query: %w", err)
@@ -50,7 +50,7 @@ func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]Author, error) {
 	defer rows.Close()
 
 	for rows.Next() {
-		var author Author
+		var author GetAuthor
 		err := rows.Scan(
 			&author.ID,
 			&author.Surname,
@@ -67,13 +67,13 @@ func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]Author, error) {
 	return authors, nil
 }
 
-// получение списка всех авторов в системе
-func (db *Repo) GetAllAuthors() ([]Author, error) {
+// получение списка всех авторов в базе
+func (db *Repo) GetAllAuthors() ([]GetAuthor, error) {
 	query := `
 				SELECT id, surname, name, country, year_born, description
 				FROM rate_books.authors
 			`
-	var authors []Author
+	var authors []GetAuthor
 	rows, err := db.DB.Query(query)
 	if err != nil {
 		return nil, fmt.Errorf("error in GetAllAuthors query: %w", err)
@@ -81,7 +81,7 @@ func (db *Repo) GetAllAuthors() ([]Author, error) {
 	defer rows.Close()
 
 	for rows.Next() {
-		var author Author
+		var author GetAuthor
 		err := rows.Scan(
 			&author.ID,
 			&author.Surname,

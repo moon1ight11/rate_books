@@ -2,8 +2,8 @@ package api
 
 import (
 	"rate_books/internal/api/handlers"
-	"rate_books/internal/jwt"
-
+	"rate_books/internal/api/jwt"
+	"rate_books/internal/api/middlewares"
 	"github.com/gin-gonic/gin"
 )
 
@@ -40,15 +40,30 @@ func (r *Router) Run() error {
 }
 
 func (r *Router) Init(jwtService jwt.TokenService) {
-	// мидлвар с корсами
+	// MIDDLEWARE с корсами
+	r.ginEngine.Use(middlewares.CORS())
 
 	// группировка роутов
-	publicGroup := r.ginEngine.Group("/v1/public")
-	privateGroup := r.ginEngine.Group("/v1/private")
-	authGroup := r.ginEngine.Group("/v1/auth")
+	authGroup := r.ginEngine.Group("/api/v1/auth")
+	publicGroup := r.ginEngine.Group("/api/v1/public")
+	basicGroup := r.ginEngine.Group("/api/v1/private/basic")
+	adminGroup := r.ginEngine.Group("/api/v1/private/admin")
 
-	// мидлвар с аутентификацией
+	// MIDDLEWARE для общей аутентификации
+	basicGroup.Use(middlewares.Auth(jwtService))
+	adminGroup.Use(middlewares.Auth(jwtService))
 
+	// MIDDLEWARE для проверки ролей
+	basicGroup.Use(middlewares.AuthUser())
+	adminGroup.Use(middlewares.AuthAdmin())
+
+	// ПУБЛИЧНЫЕ // --- доступно любым пользователям
+	//// КНИГИ ////
+	// книги с наивысшим средним рейтингом
+	publicGroup.GET("")
+	//// АВТОРЫ ////
+	// авторы с наивысшим средним рейтингом
+	publicGroup.GET("")
 	// АУТЕНТИФИКАЦИЯ //
 	// регистрация
 	authGroup.POST("/sign-up", r.authHandler.SignUp)
@@ -57,9 +72,64 @@ func (r *Router) Init(jwtService jwt.TokenService) {
 	// разлогин
 	authGroup.GET("/sign-out", r.authHandler.SignOut)
 
-	// ЮЗЕРЫ //
+	// БАЗОВЫЙ // --- доступно любым авторизированным пользователям
+	//// ЮЗЕРЫ ////
+	// получение данных пользователя
 
-	// КНИГИ //
+	// обновление пользователя
 
-	// АВТОРЫ //
+	// удаление пользователя
+
+	//// КНИГИ ////
+	// создание книги
+
+	// получение всех книг пользователя
+
+	// получение одной книги пользователя
+
+	// обновление книги
+
+	// удаление книги
+
+	//// АВТОРЫ ////
+	// получение всех авторов в системе
+
+	// получение всех авторов пользователя
+
+	// получение одного автора
+
+	// обновление автора
+
+	// удаление автора (и всех его книг)
+
+	// АДМИН // --- доступно только админам
+	//// ЮЗЕРЫ ////
+	// создание админа
+
+	// получение всех пользователей
+
+	// получение одного пользователя
+
+	// изменение роли пользователя
+
+	// удаление одного пользователя
+
+	//// КНИГИ ////
+	// получение всех книг на сайте
+
+	// получение всех книг одного пользователя
+
+	// получение одной книги одного пользователя
+
+	// обновление книги одного пользователя
+
+	// удаление книги пользователя
+
+	//// АВТОРЫ ////
+	// получение всех авторов одного пользователя
+
+	// получение одного автора одного пользователя
+
+	// обновление автора одного пользователя
+
 }

@@ -6,16 +6,21 @@ import (
 )
 
 // добавление пользователя в БД
-func (db *Repo) CreateUser(NewUser User) (uuid.UUID, error) {
+func (db *Repo) CreateUser(
+	name string,
+	password string,
+	email string,
+	role string,
+) (uuid.UUID, error) {
 	query := `
-				INSERT INTO rate_books.users (name, pass, email)
+				INSERT INTO rate_books.users (name, password, email, role)
 				VALUES ($1, $2, $3)
 				RETURNING id
 			`
 
 	var userID uuid.UUID
 
-	err := db.DB.QueryRow(query, NewUser.Name, NewUser.Pass, NewUser.Email).Scan(&userID)
+	err := db.DB.QueryRow(query, name, password, email, role).Scan(&userID)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("error in CreateUser query: %w", err)
 	}

@@ -1,16 +1,16 @@
 package handlers
 
 import (
-	"rate_books/internal/jwt"
-	"rate_books/internal/services"
+	"rate_books/internal/api/jwt"
+	"rate_books/internal/services/books"
 )
 
 type BooksHandler struct {
-	booksService *services.BooksService
+	booksService *books.BooksService
 	jwtService jwt.TokenService
 }
 
-func NewBooksHandler(booksService *services.BooksService, jwtService jwt.TokenService) *BooksHandler {
+func NewBooksHandler(booksService *books.BooksService, jwtService jwt.TokenService) *BooksHandler {
 	return &BooksHandler{
 		booksService: booksService,
 		jwtService:  jwtService}

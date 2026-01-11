@@ -7,13 +7,13 @@ import (
 )
 
 // обновление названия
-func (db *Repo) UpdateBookTitle(bookID uuid.UUID, newBookTitle string, tx *sql.Tx) error {
+func (db *Repo) UpdateBookTitle(bookID uuid.UUID, title string, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.books
 				SET title = $1, updated_at = NOW()
 				WHERE id = $2
 			`
-	_, err := tx.Exec(query, newBookTitle, bookID)
+	_, err := tx.Exec(query, title, bookID)
 	if err != nil {
 		return fmt.Errorf("error in UpdateBookTitle query: %w", err)
 	}
@@ -22,13 +22,13 @@ func (db *Repo) UpdateBookTitle(bookID uuid.UUID, newBookTitle string, tx *sql.T
 }
 
 // обновление автора
-func (db *Repo) UpdateBookAuthor(bookID uuid.UUID, newAuthorID uuid.UUID, tx *sql.Tx) error {
+func (db *Repo) UpdateBookAuthor(bookID uuid.UUID, authorID uuid.UUID, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.books
 				SET author_id = $1, updated_at = NOW()
 				WHERE id = $2
 			`
-	_, err := tx.Exec(query, newAuthorID, bookID)
+	_, err := tx.Exec(query, authorID, bookID)
 	if err != nil {
 		return fmt.Errorf("error in UpdateBookAuthor query: %w", err)
 	}
@@ -37,13 +37,13 @@ func (db *Repo) UpdateBookAuthor(bookID uuid.UUID, newAuthorID uuid.UUID, tx *sq
 }
 
 // обновление жанра
-func (db *Repo) UpdateBookGenre(bookID uuid.UUID, newGenre string, tx *sql.Tx) error {
+func (db *Repo) UpdateBookGenre(bookID uuid.UUID, genre string, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.books
 				SET genre = $1, updated_at = NOW()
 				WHERE id = $2
 			`
-	_, err := tx.Exec(query, newGenre, bookID)
+	_, err := tx.Exec(query, genre, bookID)
 	if err != nil {
 		return fmt.Errorf("error in UpdateBookGenre query: %w", err)
 	}
@@ -52,13 +52,13 @@ func (db *Repo) UpdateBookGenre(bookID uuid.UUID, newGenre string, tx *sql.Tx) e
 }
 
 // обновление года выпуска
-func (db *Repo) UpdateBookYearPublic(bookID uuid.UUID, newYearPublic int, tx *sql.Tx) error {
+func (db *Repo) UpdateBookYearPublic(bookID uuid.UUID, yearPublic int, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.books
 				SET year_public = $1, updated_at = NOW()
 				WHERE id = $2
 			`
-	_, err := tx.Exec(query, newYearPublic, bookID)
+	_, err := tx.Exec(query, yearPublic, bookID)
 	if err != nil {
 		return fmt.Errorf("error in UpdateBookYearPublic query: %w", err)
 	}
@@ -67,13 +67,13 @@ func (db *Repo) UpdateBookYearPublic(bookID uuid.UUID, newYearPublic int, tx *sq
 }
 
 // обновление года прочтения
-func (db *Repo) UpdateBookYearRead(bookID uuid.UUID, newYearRead int, tx *sql.Tx) error {
+func (db *Repo) UpdateBookYearRead(bookID uuid.UUID, yearRead int, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.books
 				SET year_read = $1, updated_at = NOW()
 				WHERE id = $2
 			`
-	_, err := tx.Exec(query, newYearRead, bookID)
+	_, err := tx.Exec(query, yearRead, bookID)
 	if err != nil {
 		return fmt.Errorf("error in UpdateBookYearRead query: %w", err)
 	}
@@ -82,13 +82,13 @@ func (db *Repo) UpdateBookYearRead(bookID uuid.UUID, newYearRead int, tx *sql.Tx
 }
 
 // обновление оценки
-func (db *Repo) UpdateBookGrade(bookID uuid.UUID, newGrade int, tx *sql.Tx) error {
+func (db *Repo) UpdateBookGrade(bookID uuid.UUID, grade int, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.books
 				SET grade = $1, updated_at = NOW()
 				WHERE id = $2
 			`
-	_, err := tx.Exec(query, newGrade, bookID)
+	_, err := tx.Exec(query, grade, bookID)
 	if err != nil {
 		return fmt.Errorf("error in UpdateBookGrade query: %w", err)
 	}
@@ -97,13 +97,13 @@ func (db *Repo) UpdateBookGrade(bookID uuid.UUID, newGrade int, tx *sql.Tx) erro
 }
 
 // обновление описания
-func (db *Repo) UpdateBookDescription(bookID uuid.UUID, newDescription string, tx *sql.Tx) error {
+func (db *Repo) UpdateBookDescription(bookID uuid.UUID, description string, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.books
 				SET description = $1, updated_at = NOW()
 				WHERE id = $2
 			`
-	_, err := tx.Exec(query, newDescription, bookID)
+	_, err := tx.Exec(query, description, bookID)
 	if err != nil {
 		return fmt.Errorf("error in UpdateBookDescription query: %w", err)
 	}

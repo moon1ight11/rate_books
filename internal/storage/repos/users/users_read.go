@@ -7,43 +7,43 @@ import (
 )
 
 // получение пользователя по id
-func (db *Repo) GetUserById(userID uuid.UUID) (User, error) {
+func (db *Repo) GetUserById(userID uuid.UUID) (GetUser, error) {
 	query := `
-				SELECT id, name, email, pass
+				SELECT id, name, email, pass, role
 				FROM rate_books.users
 				WHERE id = $1
 			`
-	var user User
-	err := db.DB.QueryRow(query, userID).Scan(&user.Id, &user.Name, &user.Email, &user.Pass)
+	var user GetUser
+	err := db.DB.QueryRow(query, userID).Scan(&user.Id, &user.Name, &user.Email, &user.Pass, &user.Role)
 	if err != nil {
-		return User{}, fmt.Errorf("error in GetUserById query: %w", err)
+		return GetUser{}, fmt.Errorf("error in GetUserById query: %w", err)
 	}
 
 	return user, nil
 }
 
 // получение пользователя по email
-func (db *Repo) GetUserByEmail(userEmail string) (User, error) {
+func (db *Repo) GetUserByEmail(userEmail string) (GetUser, error) {
 	query := `
-				SELECT id, name, email, pass
+				SELECT id, name, email, pass, role
 				FROM rate_books.users
 				WHERE email = $1
 			`
-	var user User
-	err := db.DB.QueryRow(query, userEmail).Scan(&user.Id, &user.Name, &user.Email, &user.Pass)
+	var user GetUser
+	err := db.DB.QueryRow(query, userEmail).Scan(&user.Id, &user.Name, &user.Email, &user.Pass, &user.Role)
 	if err != nil {
 		// Проверяем, это "запись не найдена" или реальная ошибка БД
 		if err == sql.ErrNoRows {
-			return User{}, fmt.Errorf("No users with this email")
+			return GetUser{}, fmt.Errorf("No users with this email")
 		}
-		return User{}, fmt.Errorf("error in GetUserByEmail query: %w", err)
+		return GetUser{}, fmt.Errorf("error in GetUserByEmail query: %w", err)
 	}
 
 	return user, nil
 }
 
 // проверка занятости имени пользователя
-func (db *Repo) CheckUserName(userName string) (bool, error) {
+func (db *Repo) CheckUserName(name string) (bool, error) {
 	query := `
 				SELECT EXISTS(
 					SELECT 1
@@ -52,7 +52,7 @@ func (db *Repo) CheckUserName(userName string) (bool, error) {
 			`
 	var exist bool
 
-	err := db.DB.QueryRow(query, userName).Scan(&exist)
+	err := db.DB.QueryRow(query, name).Scan(&exist)
 	if err != nil {
 		return false, fmt.Errorf("error in CheckUserName query: %w", err)
 	}
@@ -61,7 +61,7 @@ func (db *Repo) CheckUserName(userName string) (bool, error) {
 }
 
 // проверка занятости почты
-func (db *Repo) CheckUserEmail(userEmail string) (bool, error) {
+func (db *Repo) CheckUserEmail(email string) (bool, error) {
 	query := `
 				SELECT EXISTS(
 					SELECT 1
@@ -70,7 +70,7 @@ func (db *Repo) CheckUserEmail(userEmail string) (bool, error) {
 			`
 	var exist bool
 
-	err := db.DB.QueryRow(query, userEmail).Scan(&exist)
+	err := db.DB.QueryRow(query, email).Scan(&exist)
 	if err != nil {
 		return false, fmt.Errorf("error in CheckUserEmail query: %w", err)
 	}

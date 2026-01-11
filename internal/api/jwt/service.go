@@ -2,6 +2,9 @@ package jwt
 
 import (
 	"errors"
+	"fmt"
+	"rate_books/internal/api/models"
+	"regexp"
 	"time"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
@@ -19,12 +22,38 @@ func NewJWTService(secret string, expiration time.Duration) TokenService {
 	}
 }
 
+// валидация кастомных полей клеймов
+func (c *Claims) CustomFieldsValidate() error {
+	// проверяем валидность uuid
+	if c.UserId == nil {
+		return fmt.Errorf("user id is empty")
+	}
+
+	// проверяем, что имя пользователя не пустое
+	if c.UserName == "" {
+		return fmt.Errorf("invalid user name")
+	}
+
+	// проверяем валидность почты
+	pattern := `^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`
+	matched, err := regexp.MatchString(pattern, c.UserEmail)
+	if err != nil {
+		return fmt.Errorf("error in matchString: %w", err)
+	}
+	if !matched {
+		return fmt.Errorf("user email not looks like email")
+	}
+
+	return nil
+}
+
 // создание токена
-func (j *Service) GenerateToken(userID uuid.UUID, userName string, userEmail string) (string, error) {
+func (j *Service) GenerateToken(userID uuid.UUID, userName string, userEmail string, userRole models.Role) (string, error) {
 	claims := &Claims{
-		UserID:    userID,
-		UserName:  userName,
-		UserEmail: userEmail,
+		UserId:      &userID,
+		UserName:    userName,
+		UserEmail:   userEmail,
+		Role:        userRole,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(j.expiration)),
 		},

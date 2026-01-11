@@ -1,18 +1,10 @@
-package authors
+package models
 
 import (
-	"rate_books/internal/storage"
+	"time"
 
 	"github.com/google/uuid"
 )
-
-type Repo struct {
-	storage.DataBase
-}
-
-func NewAuthorsRepo(db *storage.DataBase) *Repo {
-	return &Repo{DataBase: *db}
-}
 
 type Author struct {
 	ID          uuid.UUID `json:"author_id"`
@@ -21,4 +13,6 @@ type Author struct {
 	Country     string    `json:"country"`
 	YearBorn    string    `json:"year_born"`
 	Description string    `json:"author_description"`
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
 }

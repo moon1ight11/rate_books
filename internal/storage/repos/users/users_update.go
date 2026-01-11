@@ -7,13 +7,13 @@ import (
 )
 
 // обновление имени пользователя
-func (db *Repo) UpdateUserName(newUserName string, userID uuid.UUID, tx *sql.Tx) error {
+func (db *Repo) UpdateUserName(name string, userID uuid.UUID, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.users
 				SET name = $1, updated_at = NOW()
 				WHERE id = $2
 			`
-	_, err := tx.Exec(query, newUserName, userID)
+	_, err := tx.Exec(query, name, userID)
 	if err != nil {
 		return fmt.Errorf("error in UpdateUserName query: %w", err)
 	}
@@ -22,13 +22,13 @@ func (db *Repo) UpdateUserName(newUserName string, userID uuid.UUID, tx *sql.Tx)
 }
 
 // обновление email пользователя
-func (db *Repo) UpdateUserEmail(newUserEmail string, userID uuid.UUID, tx *sql.Tx) error {
+func (db *Repo) UpdateUserEmail(email string, userID uuid.UUID, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.users
 				SET email = $1, updated_at = NOW()
 				WHERE id = $2
 			`
-	_, err := tx.Exec(query, newUserEmail, userID)
+	_, err := tx.Exec(query, email, userID)
 	if err != nil {
 		return fmt.Errorf("error in UpdateUserEmail query: %w", err)
 	}
@@ -37,13 +37,13 @@ func (db *Repo) UpdateUserEmail(newUserEmail string, userID uuid.UUID, tx *sql.T
 }
 
 // обновление пароля пользователя
-func (db *Repo) UpdateUserPass(newUserPass string, userID uuid.UUID, tx *sql.Tx) error {
+func (db *Repo) UpdateUserPass(password string, userID uuid.UUID, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.users
-				SET pass = $1, updated_at = NOW()
+				SET password = $1, updated_at = NOW()
 				WHERE id = $2
 			`
-	_, err := tx.Exec(query, newUserPass, userID)
+	_, err := tx.Exec(query, password, userID)
 	if err != nil {
 		return fmt.Errorf("error in UpdateUserPass query: %w", err)
 	}
