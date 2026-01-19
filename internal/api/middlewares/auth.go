@@ -1,11 +1,11 @@
 package middlewares
 
 import (
-	"rate_books/internal/api/jwt"
-	"rate_books/internal/api/models"
+	"github.com/gin-gonic/gin"
 	"log"
 	"net/http"
-	"github.com/gin-gonic/gin"
+	"rate_books/internal/api/jwt"
+	"rate_books/internal/api/models"
 )
 
 // аус-мидлвар для всех
@@ -55,7 +55,7 @@ func AuthUser() gin.HandlerFunc {
 			return
 		}
 
-		if UserRole != models.RoleBasic && UserRole != models.RoleAdmin{
+		if UserRole != models.RoleBasic && UserRole != models.RoleAdmin {
 			log.Println("Access violation: you are not 'User'")
 			c.JSON(http.StatusForbidden, gin.H{"error": "Access violation"})
 			c.Abort()

@@ -3,10 +3,11 @@ package models
 import "github.com/google/uuid"
 
 type Author struct {
-	Surname  string `json:"surname"`
-	Name     string `json:"name"`
-	Country  string `json:"country"`
-	YearBorn int    `json:"year_born"`
+	Id       uuid.UUID `json:"author_id"`
+	Surname  string    `json:"surname"`
+	Name     string    `json:"name"`
+	Country  string    `json:"country"`
+	YearBorn int       `json:"year_born"`
 }
 
 type AuthorCreate struct {

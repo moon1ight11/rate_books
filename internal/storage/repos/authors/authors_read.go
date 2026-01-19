@@ -28,6 +28,51 @@ func (db *Repo) GetAuthorByID(authorID uuid.UUID) (GetAuthorRepo, error) {
 	return author, nil
 }
 
+// 10 лучших книг в системе по среднему рейтингу
+func (db *Repo) Get10BestAuthors() ([]GetTopAuthor, error) {
+	query := `
+				SELECT 
+    				a.surname,
+   					a.name,
+   					a.country,
+    				a.year_born,
+    				COUNT(*) AS book_count
+				FROM 
+    				rate_books.authors a
+				INNER JOIN 
+    				rate_books.books b ON a.id = b.author_id
+				GROUP BY 
+    				a.id, a.surname, a.name, a.country, a.year_born
+				ORDER BY 
+    				book_count DESC,
+    				a.surname,
+    				a.name
+				LIMIT 10;
+			`
+	var authors []GetTopAuthor
+	rows, err := db.DB.Query(query)
+	if err != nil {
+		return nil, fmt.Errorf("error in Get10BestAuthors query: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var author GetTopAuthor
+		err := rows.Scan(
+			&author.Surname,
+			&author.Name,
+			&author.Country,
+			&author.YearBorn,
+			&author.SummaryBooks,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("error in Get10BestAuthors scan: %w", err)
+		}
+		authors = append(authors, author)
+	}
+	return authors, nil
+}
+
 // получение списка всех авторов пользователя
 func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]GetAuthorRepo, error) {
 	query := `
@@ -92,51 +137,6 @@ func (db *Repo) GetAllAuthors() ([]GetAuthorRepo, error) {
 		)
 		if err != nil {
 			return nil, fmt.Errorf("error in GetAllAuthors scan: %w", err)
-		}
-		authors = append(authors, author)
-	}
-	return authors, nil
-}
-
-// 10 лучших книг в системе по среднему рейтингу
-func (db *Repo) Get10BestAuthors() ([]GetTopAuthor, error) {
-	query := `
-				SELECT 
-    				a.surname,
-   					a.name,
-   					a.country,
-    				a.year_born,
-    				COUNT(*) AS book_count
-				FROM 
-    				rate_books.authors a
-				INNER JOIN 
-    				rate_books.books b ON a.id = b.author_id
-				GROUP BY 
-    				a.id, a.surname, a.name, a.country, a.year_born
-				ORDER BY 
-    				book_count DESC,
-    				a.surname,
-    				a.name
-				LIMIT 10;
-			`
-	var authors []GetTopAuthor
-	rows, err := db.DB.Query(query)
-	if err != nil {
-		return nil, fmt.Errorf("error in Get10BestAuthors query: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var author GetTopAuthor
-		err := rows.Scan(
-			&author.Surname,
-			&author.Name,
-			&author.Country,
-			&author.YearBorn,
-			&author.SummaryBooks,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("error in Get10BestAuthors scan: %w", err)
 		}
 		authors = append(authors, author)
 	}

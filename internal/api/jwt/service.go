@@ -3,11 +3,11 @@ package jwt
 import (
 	"errors"
 	"fmt"
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 	"rate_books/internal/api/models"
 	"regexp"
 	"time"
-	"github.com/golang-jwt/jwt/v5"
-	"github.com/google/uuid"
 )
 
 type Service struct {
@@ -50,10 +50,10 @@ func (c *Claims) CustomFieldsValidate() error {
 // создание токена
 func (j *Service) GenerateToken(userID uuid.UUID, userName string, userEmail string, userRole models.Role) (string, error) {
 	claims := &Claims{
-		UserId:      &userID,
-		UserName:    userName,
-		UserEmail:   userEmail,
-		Role:        userRole,
+		UserId:    &userID,
+		UserName:  userName,
+		UserEmail: userEmail,
+		Role:      userRole,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(j.expiration)),
 		},

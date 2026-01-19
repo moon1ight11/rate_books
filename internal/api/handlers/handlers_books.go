@@ -22,18 +22,6 @@ func NewBooksHandler(booksService *books.BooksService, jwtService jwt.TokenServi
 		jwtService:   jwtService}
 }
 
-// 10 книг с наивысшим средним рейтингом
-func (b *BooksHandler) TopTenBooks(c *gin.Context) {
-	books, err := b.booksService.TenBestBooks()
-	if err != nil {
-		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err})
-		return
-	}
-
-	c.JSON(http.StatusCreated, gin.H{"books": books})
-}
-
 // создание книги
 func (b *BooksHandler) CreateBook(c *gin.Context) {
 	// получаем id из контекста
@@ -69,33 +57,6 @@ func (b *BooksHandler) CreateBook(c *gin.Context) {
 	c.JSON((http.StatusOK), gin.H{"bookId": bookId})
 }
 
-// получение всех книг пользователя
-func (b *BooksHandler) GetAllUserBooks(c *gin.Context) {
-	// получаем id из контекста
-	userIDValue, exist := c.Get("UserId")
-	if !exist {
-		c.JSON(http.StatusForbidden, gin.H{"error": "User ID not found"})
-		return
-	}
-
-	// приводим значение к uuid
-	userId, ok := userIDValue.(uuid.UUID)
-	if !ok {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID type"})
-		return
-	}
-
-	// получаем список книг пользователя
-	books, err := b.booksService.GetAllUserBooks(userId)
-	if err != nil {
-		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON((http.StatusOK), gin.H{"books": books})
-}
-
 // получение одной книги пользователя
 func (b *BooksHandler) GetOneBook(c *gin.Context) {
 	// получаем id юзер из контекста
@@ -129,6 +90,57 @@ func (b *BooksHandler) GetOneBook(c *gin.Context) {
 	}
 
 	c.JSON((http.StatusOK), gin.H{"book": book})
+}
+
+// получение 10 книг с наивысшим средним рейтингом
+func (b *BooksHandler) TopTenBooks(c *gin.Context) {
+	books, err := b.booksService.TenBestBooks()
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusInternalServerError), gin.H{"error": err})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"books": books})
+}
+
+// получение всех книг пользователя
+func (b *BooksHandler) GetAllUserBooks(c *gin.Context) {
+	// получаем id из контекста
+	userIDValue, exist := c.Get("UserId")
+	if !exist {
+		c.JSON(http.StatusForbidden, gin.H{"error": "User ID not found"})
+		return
+	}
+
+	// приводим значение к uuid
+	userId, ok := userIDValue.(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID type"})
+		return
+	}
+
+	// получаем список книг пользователя
+	books, err := b.booksService.GetAllUserBooks(userId)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON((http.StatusOK), gin.H{"books": books})
+}
+
+// получение всех книг в системе
+func (b *BooksHandler) GetAllBooks(c *gin.Context) {
+	books, err := b.booksService.GetAllBooks()
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON((http.StatusOK), gin.H{"books": books})
 }
 
 // обновление книги

@@ -21,18 +21,6 @@ func NewAuthorsHandler(authorsService *authors.AuthorsService, jwtService jwt.To
 		jwtService:     jwtService}
 }
 
-// 10 авторов с наибольшим количеством прочитанных книг
-func (a *AuthorsHandler) TopTenAuthors(c *gin.Context) {
-	authors, err := a.authorsService.TenBestAuthors()
-	if err != nil {
-		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err})
-		return
-	}
-
-	c.JSON(http.StatusCreated, gin.H{"authors": authors})
-}
-
 // создание автора
 func (a *AuthorsHandler) CreateAuthor(c *gin.Context) {
 	// получаем автора с фронта
@@ -54,16 +42,37 @@ func (a *AuthorsHandler) CreateAuthor(c *gin.Context) {
 	c.JSON((http.StatusOK), gin.H{"authorId": authorId})
 }
 
-// получение всех авторов в системе
-func (a *AuthorsHandler) GetAllAuthors(c *gin.Context) {
-	authors, err := a.authorsService.GetAllAuthors()
+// получение одного автора
+func (a *AuthorsHandler) GetAuthorById(c *gin.Context) {
+	// получаем id автора из параметров
+	idStr := c.Param("author_id")
+	authorId, err := uuid.Parse(idStr)
+	if err != nil {
+		log.Println("Error in parse uuid", err)
+		c.JSON((http.StatusBadRequest), gin.H{"error": "Error in parse uuid"})
+		return
+	}
+
+	author, err := a.authorsService.GetAuthorByID(authorId)
 	if err != nil {
 		log.Println(err)
 		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON((http.StatusOK), gin.H{"authors": authors})
+	c.JSON((http.StatusOK), gin.H{"author": author})
+}
+
+// 10 авторов с наибольшим количеством прочитанных книг
+func (a *AuthorsHandler) TopTenAuthors(c *gin.Context) {
+	authors, err := a.authorsService.TenBestAuthors()
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusInternalServerError), gin.H{"error": err})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"authors": authors})
 }
 
 // получение всех авторов одного пользователя
@@ -92,25 +101,16 @@ func (a *AuthorsHandler) GetAllUserAuthors(c *gin.Context) {
 	c.JSON((http.StatusOK), gin.H{"authors": authors})
 }
 
-// получение одного автора
-func (a *AuthorsHandler) GetAuthorById(c *gin.Context) {
-	// получаем id автора из параметров
-	idStr := c.Param("author_id")
-	authorId, err := uuid.Parse(idStr)
-	if err != nil {
-		log.Println("Error in parse uuid", err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Error in parse uuid"})
-		return
-	}
-
-	author, err := a.authorsService.GetAuthorByID(authorId)
+// получение всех авторов в системе
+func (a *AuthorsHandler) GetAllAuthors(c *gin.Context) {
+	authors, err := a.authorsService.GetAllAuthors()
 	if err != nil {
 		log.Println(err)
 		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
 		return
 	}
 
-	c.JSON((http.StatusOK), gin.H{"author": author})
+	c.JSON((http.StatusOK), gin.H{"authors": authors})
 }
 
 // обновление автора

@@ -1,12 +1,43 @@
 package authors
 
 import (
-	"rate_books/internal/api/models"
-
 	"github.com/google/uuid"
+	"rate_books/internal/api/models"
 )
 
-// 10 книг с наивысшим средним рейтингом
+// добавление автора в БД
+func (a *AuthorsService) CreateAuthor(author models.AuthorCreate) (uuid.UUID, error) {
+	authorId, err := a.authorsRepo.CreateAuthor(
+		author.Surname,
+		author.Name,
+		author.Country,
+		author.YearBorn,
+		author.Description,
+	)
+	if err != nil {
+		return uuid.Nil, err
+	}
+
+	return authorId, nil
+}
+
+// получение автора по id
+func (a *AuthorsService) GetAuthorByID(authorId uuid.UUID) (models.Author, error) {
+	authorRepo, err := a.authorsRepo.GetAuthorByID(authorId)
+	if err != nil {
+		return models.Author{}, err
+	}
+
+	var authorApi models.Author
+	authorApi.Name = authorRepo.Name
+	authorApi.Surname = authorRepo.Surname
+	authorApi.Country = authorRepo.Country
+	authorApi.YearBorn = authorRepo.YearBorn
+
+	return authorApi, nil
+}
+
+// 10 наиболее популярных авторов
 func (a *AuthorsService) TenBestAuthors() ([]models.GetTopAuthor, error) {
 	authorsRepo, err := a.authorsRepo.Get10BestAuthors()
 	if err != nil {
@@ -30,41 +61,9 @@ func (a *AuthorsService) TenBestAuthors() ([]models.GetTopAuthor, error) {
 	return authorsApi, nil
 }
 
-// получение автора по id
-func (a *AuthorsService) GetAuthorByID(authorId uuid.UUID) (models.Author, error) {
-	authorRepo, err := a.authorsRepo.GetAuthorByID(authorId)
-	if err != nil {
-		return models.Author{}, err
-	}
-
-	var authorApi models.Author
-	authorApi.Name = authorRepo.Name
-	authorApi.Surname = authorRepo.Surname
-	authorApi.Country = authorRepo.Country
-	authorApi.YearBorn = authorRepo.YearBorn
-
-	return authorApi, nil
-}
-
-// добалвление автора в БД
-func (a *AuthorsService) CreateAuthor(author models.AuthorCreate) (uuid.UUID, error) {
-	authorId, err := a.authorsRepo.CreateAuthor(
-		author.Surname,
-		author.Name,
-		author.Country,
-		author.YearBorn,
-		author.Description,
-	)
-	if err != nil {
-		return uuid.Nil, err
-	}
-
-	return authorId, nil
-}
-
-// получение всех авторов в системе
-func (a *AuthorsService) GetAllAuthors() ([]models.Author, error) {
-	authorsRepo, err := a.authorsRepo.GetAllAuthors()
+// получение всех авторов пользователя
+func (a *AuthorsService) GetAllUserAuthors(userId uuid.UUID) ([]models.Author, error) {
+	authorsRepo, err := a.authorsRepo.GetAuthorsByUser(userId)
 	if err != nil {
 		return nil, err
 	}
@@ -85,9 +84,9 @@ func (a *AuthorsService) GetAllAuthors() ([]models.Author, error) {
 	return authorsApi, nil
 }
 
-// получение всех авторов пользователя
-func (a *AuthorsService) GetAllUserAuthors(userId uuid.UUID) ([]models.Author, error) {
-	authorsRepo, err := a.authorsRepo.GetAuthorsByUser(userId)
+// получение всех авторов в системе
+func (a *AuthorsService) GetAllAuthors() ([]models.Author, error) {
+	authorsRepo, err := a.authorsRepo.GetAllAuthors()
 	if err != nil {
 		return nil, err
 	}
@@ -162,7 +161,6 @@ func (a *AuthorsService) UpdateAuthor(author models.AuthorUpdate) (models.Author
 	updatedAuthorApi.Country = updatedAuthorRepo.Country
 	updatedAuthorApi.YearBorn = updatedAuthorRepo.YearBorn
 	updatedAuthorApi.Description = updatedAuthorRepo.Description
-
 
 	return updatedAuthorApi, nil
 }

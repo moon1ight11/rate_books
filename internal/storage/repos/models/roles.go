@@ -3,6 +3,6 @@ package models
 type Role string
 
 const (
-	RoleBasic       Role = "Basic"
-	RoleAdmin       Role = "Admin"
+	RoleBasic Role = "Basic"
+	RoleAdmin Role = "Admin"
 )

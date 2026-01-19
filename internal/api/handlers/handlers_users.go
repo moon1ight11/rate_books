@@ -23,6 +23,60 @@ func NewUsersHandler(usersService *users.UsersService, jwtService jwt.TokenServi
 		jwtService:   jwtService}
 }
 
+// создание админа
+func (u *UsersHandler) CreateAdmin(c *gin.Context) {
+	// получаем пользователя с фронта
+	var user models.UserRegister
+	if err := c.ShouldBindJSON(&user); err != nil {
+		log.Println("Error in ShouldBindJSON", err)
+		c.JSON((http.StatusBadRequest), gin.H{"error": err.Error()})
+		return
+	}
+
+	// проверка заполненности имени пользователя
+	if strings.TrimSpace(user.Name) == "" {
+		log.Println("Name is empty")
+		c.JSON((http.StatusBadRequest), gin.H{"error": "Name is empty"})
+		return
+	}
+
+	// проверка заполненности почты
+	if strings.TrimSpace(user.Email) == "" {
+		log.Println("Email is empty")
+		c.JSON((http.StatusBadRequest), gin.H{"error": "Email is empty"})
+		return
+	}
+
+	// проверка заполненности пароля
+	if strings.TrimSpace(user.Password) == "" {
+		log.Println("Password is empty")
+		c.JSON((http.StatusBadRequest), gin.H{"error": "Password is empty"})
+		return
+	}
+
+	// проверяем, есть ли пользователь с указанной почтой или именем
+	exist, err := u.usersService.UserCheck(user.Email, user.Name)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusBadRequest), gin.H{"error": err})
+		return
+	}
+	if exist {
+		log.Println("Name or email already exist")
+		c.JSON((http.StatusBadRequest), gin.H{"error": "Name or email already exist"})
+		return
+	}
+
+	userId, err := u.usersService.CreateAdmin(user)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusInternalServerError), gin.H{"error": err})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"user_id": userId})
+}
+
 // получение данных пользователя
 func (u *UsersHandler) GetUser(c *gin.Context) {
 	// получаем id из контекста
@@ -47,6 +101,43 @@ func (u *UsersHandler) GetUser(c *gin.Context) {
 	}
 
 	c.JSON((http.StatusOK), gin.H{"user": user})
+}
+
+// получение одного пользователя
+func (u *UsersHandler) GetOneUser(c *gin.Context) {
+	// получаем id пользователя из параметров
+	idStr := c.Param("user_id")
+	userID, err := uuid.Parse(idStr)
+	if err != nil {
+		log.Println("Error in parse uuid", err)
+		c.JSON((http.StatusBadRequest), gin.H{"error": "Error in parse uuid"})
+		return
+	}
+
+	user, err := u.usersService.UserGet(userID)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"user": user})
+}
+
+// получение списка юзеров с фильтром на роль
+func (u *UsersHandler) GetAllUsers(c *gin.Context) {
+	// получаем роль из параметров
+	param := c.Query("role")
+	role := models.Role(param)
+
+	users, err := u.usersService.UsersByRoleGet(role)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"users": users})
 }
 
 // обновление пользователя
@@ -164,134 +255,6 @@ func (u *UsersHandler) UpdateUser(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"UpdatedUser": foundUser})
 }
 
-// удаление пользователя
-func (u *UsersHandler) DeleteUser(c *gin.Context) {
-	// получаем id из контекста
-	userIDValue, exist := c.Get("UserId")
-	if !exist {
-		c.JSON(http.StatusForbidden, gin.H{"error": "User ID not found"})
-		return
-	}
-
-	// приводим значение к uuid
-	UserId, ok := userIDValue.(uuid.UUID)
-	if !ok {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID type"})
-		return
-	}
-
-	// находим пользователя по id
-	_, err := u.usersService.UserGet(UserId)
-	if err != nil {
-		log.Println(err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": err.Error()})
-		return
-	}
-
-	// удаляем пользователя
-	err = u.usersService.UserDelete(UserId)
-	if err != nil {
-		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
-	}
-
-	c.SetCookie("cookie", "1", -1, "/", "", false, false)
-
-	c.JSON(http.StatusOK, gin.H{"message": "delete is complete"})
-}
-
-// создание админа
-func (u *UsersHandler) CreateAdmin(c *gin.Context) {
-	// получаем пользователя с фронта
-	var user models.UserRegister
-	if err := c.ShouldBindJSON(&user); err != nil {
-		log.Println("Error in ShouldBindJSON", err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": err.Error()})
-		return
-	}
-
-	// проверка заполненности имени пользователя
-	if strings.TrimSpace(user.Name) == "" {
-		log.Println("Name is empty")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Name is empty"})
-		return
-	}
-
-	// проверка заполненности почты
-	if strings.TrimSpace(user.Email) == "" {
-		log.Println("Email is empty")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Email is empty"})
-		return
-	}
-
-	// проверка заполненности пароля
-	if strings.TrimSpace(user.Password) == "" {
-		log.Println("Password is empty")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Password is empty"})
-		return
-	}
-
-	// проверяем, есть ли пользователь с указанной почтой или именем
-	exist, err := u.usersService.UserCheck(user.Email, user.Name)
-	if err != nil {
-		log.Println(err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": err})
-		return
-	}
-	if exist {
-		log.Println("Name or email already exist")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Name or email already exist"})
-		return
-	}
-
-	userId, err := u.usersService.CreateAdmin(user)
-	if err != nil {
-		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err})
-		return
-	}
-
-	c.JSON(http.StatusCreated, gin.H{"user_id": userId})
-}
-
-// получение списка юзеров с фильтром на роль
-func (u *UsersHandler) GetAllUsers(c *gin.Context) {
-	// получаем роль из параметров
-	param := c.Query("role")
-	role := models.Role(param)
-
-	users, err := u.usersService.UsersByRoleGet(role)
-	if err != nil {
-		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{"users": users})
-}
-
-// получение одного пользователя
-func (u *UsersHandler) GetOneUser(c *gin.Context) {
-	// получаем id пользователя из параметров
-	idStr := c.Param("user_id")
-	userID, err := uuid.Parse(idStr)
-	if err != nil {
-		log.Println("Error in parse uuid", err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Error in parse uuid"})
-		return
-	}
-
-	user, err := u.usersService.UserGet(userID)
-	if err != nil {
-		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{"user": user})
-}
-
 // обновление роли
 func (u *UsersHandler) UpdateRole(c *gin.Context) {
 	// получаем id пользователя из параметров
@@ -329,6 +292,43 @@ func (u *UsersHandler) UpdateRole(c *gin.Context) {
 }
 
 // удаление пользователя
+func (u *UsersHandler) DeleteUser(c *gin.Context) {
+	// получаем id из контекста
+	userIDValue, exist := c.Get("UserId")
+	if !exist {
+		c.JSON(http.StatusForbidden, gin.H{"error": "User ID not found"})
+		return
+	}
+
+	// приводим значение к uuid
+	UserId, ok := userIDValue.(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID type"})
+		return
+	}
+
+	// находим пользователя по id
+	_, err := u.usersService.UserGet(UserId)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusBadRequest), gin.H{"error": err.Error()})
+		return
+	}
+
+	// удаляем пользователя
+	err = u.usersService.UserDelete(UserId)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
+		return
+	}
+
+	c.SetCookie("cookie", "1", -1, "/", "", false, false)
+
+	c.JSON(http.StatusOK, gin.H{"message": "delete is complete"})
+}
+
+// удаление пользователя (для админа)
 func (u *UsersHandler) DeleteOneUser(c *gin.Context) {
 	// получаем id пользователя из параметров
 	idStr := c.Param("user_id")

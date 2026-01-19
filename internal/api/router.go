@@ -1,11 +1,10 @@
 package api
 
 import (
+	"github.com/gin-gonic/gin"
 	"rate_books/internal/api/handlers"
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/middlewares"
-
-	"github.com/gin-gonic/gin"
 )
 
 type Router struct {

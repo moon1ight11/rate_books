@@ -2,9 +2,8 @@ package books
 
 import (
 	"fmt"
-	"rate_books/internal/storage/repos/models"
-
 	"github.com/google/uuid"
+	"rate_books/internal/storage/repos/models"
 )
 
 // получение одной книги по id
@@ -42,6 +41,52 @@ func (db *Repo) GetBookById(bookID uuid.UUID, userId uuid.UUID) (GetBookRepo, er
 	}
 
 	return book, nil
+}
+
+// 10 лучших книг в системе по среднему рейтингу
+func (db *Repo) Get10BestBooks() ([]GetTopBook, error) {
+	query := `
+				SELECT 
+    				b.title AS book_title,
+    				CONCAT(a.name, ' ', a.surname) AS author_name,
+    				b.year_public,
+    				ROUND(AVG(b.grade)::numeric, 2) AS average_rating,
+    				COUNT(DISTINCT b.user_id) AS number_of_readers,
+				FROM 
+    				rate_books.books b
+				JOIN 
+    				rate_books.authors a ON b.author_id = a.id
+				WHERE 
+    				b.year_public IS NOT NULL
+				GROUP BY 
+    				b.title, a.name, a.surname, b.year_public, a.id
+				ORDER BY 
+    				average_rating DESC,
+    				number_of_readers DESC
+				LIMIT 10;
+			`
+	var books []GetTopBook
+	rows, err := db.DB.Query(query)
+	if err != nil {
+		return nil, fmt.Errorf("error in Get10BestBooks query: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var book GetTopBook
+		err := rows.Scan(
+			&book.Title,
+			&book.AuthorName,
+			&book.YearPublic,
+			&book.AverageRate,
+			&book.NumReaders,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("error in Get10BestBooks scan: %w", err)
+		}
+		books = append(books, book)
+	}
+	return books, nil
 }
 
 // получение списка всех книг пользователя
@@ -120,52 +165,6 @@ func (db *Repo) GetAllBooks() ([]models.Book, error) {
 		)
 		if err != nil {
 			return nil, fmt.Errorf("error in GetAllBooks scan: %w", err)
-		}
-		books = append(books, book)
-	}
-	return books, nil
-}
-
-// 10 лучших книг в системе по среднему рейтингу
-func (db *Repo) Get10BestBooks() ([]GetTopBook, error) {
-	query := `
-				SELECT 
-    				b.title AS book_title,
-    				CONCAT(a.name, ' ', a.surname) AS author_name,
-    				b.year_public,
-    				ROUND(AVG(b.grade)::numeric, 2) AS average_rating,
-    				COUNT(DISTINCT b.user_id) AS number_of_readers,
-				FROM 
-    				rate_books.books b
-				JOIN 
-    				rate_books.authors a ON b.author_id = a.id
-				WHERE 
-    				b.year_public IS NOT NULL
-				GROUP BY 
-    				b.title, a.name, a.surname, b.year_public, a.id
-				ORDER BY 
-    				average_rating DESC,
-    				number_of_readers DESC
-				LIMIT 10;
-			`
-	var books []GetTopBook
-	rows, err := db.DB.Query(query)
-	if err != nil {
-		return nil, fmt.Errorf("error in Get10BestBooks query: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var book GetTopBook
-		err := rows.Scan(
-			&book.Title,
-			&book.AuthorName,
-			&book.YearPublic,
-			&book.AverageRate,
-			&book.NumReaders,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("error in Get10BestBooks scan: %w", err)
 		}
 		books = append(books, book)
 	}
