@@ -8,17 +8,29 @@ import (
 )
 
 // получение одной книги по id
-func (db *Repo) GetBookById(bookID uuid.UUID) (GetBook, error) {
+func (db *Repo) GetBookById(bookID uuid.UUID, userId uuid.UUID) (GetBookRepo, error) {
 	query := `
-				SELECT id, title, author_id, genre, year_public, year_read, grade, description
-				FROM rate_books.books
-				WHERE id = $1
+				SELECT
+					b.id 
+    				b.title
+    				CONCAT(a.name, ' ', a.surname) AS author_name,
+					b.genre
+    				b.year_public,
+					b.year_read,
+					b.grade,
+					b.description
+				FROM 
+    				rate_books.books b
+				JOIN 
+    				rate_books.authors a ON b.author_id = a.id
+				WHERE 
+    				b.id = $1 AND b.user_id = $2
 			`
-	var book GetBook
-	err := db.DB.QueryRow(query, bookID).Scan(
+	var book GetBookRepo
+	err := db.DB.QueryRow(query, bookID, userId).Scan(
 		&book.ID,
 		&book.Title,
-		&book.AuthorID,
+		&book.AuthorName,
 		&book.Genre,
 		&book.YearPublic,
 		&book.YearRead,
@@ -26,20 +38,32 @@ func (db *Repo) GetBookById(bookID uuid.UUID) (GetBook, error) {
 		&book.Description,
 	)
 	if err != nil {
-		return GetBook{}, fmt.Errorf("error in GetBookById query: %w", err)
+		return GetBookRepo{}, fmt.Errorf("error in GetBookById query: %w", err)
 	}
 
 	return book, nil
 }
 
 // получение списка всех книг пользователя
-func (db *Repo) GetBooksByUser(userID uuid.UUID) ([]GetBook, error) {
+func (db *Repo) GetBooksByUser(userID uuid.UUID) ([]GetBookRepo, error) {
 	query := `
-				SELECT id, title, author_id, genre, year_public, year_read, grade, description
-				FROM rate_books.books
-				WHERE owner_id = $1
+				SELECT
+					b.id 
+    				b.title
+    				CONCAT(a.name, ' ', a.surname) AS author_name,
+					b.genre
+    				b.year_public,
+					b.year_read,
+					b.grade,
+					b.description
+				FROM 
+    				rate_books.books b
+				JOIN 
+    				rate_books.authors a ON b.author_id = a.id
+				WHERE 
+    				b.user_id = $1
 			`
-	var books []GetBook
+	var books []GetBookRepo
 	rows, err := db.DB.Query(query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("error in GetBooksByUser query: %w", err)
@@ -47,11 +71,11 @@ func (db *Repo) GetBooksByUser(userID uuid.UUID) ([]GetBook, error) {
 	defer rows.Close()
 
 	for rows.Next() {
-		var book GetBook
+		var book GetBookRepo
 		err := rows.Scan(
 			&book.ID,
 			&book.Title,
-			&book.AuthorID,
+			&book.AuthorName,
 			&book.Genre,
 			&book.YearPublic,
 			&book.YearRead,
@@ -96,6 +120,52 @@ func (db *Repo) GetAllBooks() ([]models.Book, error) {
 		)
 		if err != nil {
 			return nil, fmt.Errorf("error in GetAllBooks scan: %w", err)
+		}
+		books = append(books, book)
+	}
+	return books, nil
+}
+
+// 10 лучших книг в системе по среднему рейтингу
+func (db *Repo) Get10BestBooks() ([]GetTopBook, error) {
+	query := `
+				SELECT 
+    				b.title AS book_title,
+    				CONCAT(a.name, ' ', a.surname) AS author_name,
+    				b.year_public,
+    				ROUND(AVG(b.grade)::numeric, 2) AS average_rating,
+    				COUNT(DISTINCT b.user_id) AS number_of_readers,
+				FROM 
+    				rate_books.books b
+				JOIN 
+    				rate_books.authors a ON b.author_id = a.id
+				WHERE 
+    				b.year_public IS NOT NULL
+				GROUP BY 
+    				b.title, a.name, a.surname, b.year_public, a.id
+				ORDER BY 
+    				average_rating DESC,
+    				number_of_readers DESC
+				LIMIT 10;
+			`
+	var books []GetTopBook
+	rows, err := db.DB.Query(query)
+	if err != nil {
+		return nil, fmt.Errorf("error in Get10BestBooks query: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var book GetTopBook
+		err := rows.Scan(
+			&book.Title,
+			&book.AuthorName,
+			&book.YearPublic,
+			&book.AverageRate,
+			&book.NumReaders,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("error in Get10BestBooks scan: %w", err)
 		}
 		books = append(books, book)
 	}

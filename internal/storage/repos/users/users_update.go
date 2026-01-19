@@ -37,7 +37,7 @@ func (db *Repo) UpdateUserEmail(email string, userID uuid.UUID, tx *sql.Tx) erro
 }
 
 // обновление пароля пользователя
-func (db *Repo) UpdateUserPass(password string, userID uuid.UUID, tx *sql.Tx) error {
+func (db *Repo) UpdateUserPassword(password string, userID uuid.UUID, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.users
 				SET password = $1, updated_at = NOW()
@@ -45,7 +45,7 @@ func (db *Repo) UpdateUserPass(password string, userID uuid.UUID, tx *sql.Tx) er
 			`
 	_, err := tx.Exec(query, password, userID)
 	if err != nil {
-		return fmt.Errorf("error in UpdateUserPass query: %w", err)
+		return fmt.Errorf("error in UpdateUserPassword query: %w", err)
 	}
 
 	return nil

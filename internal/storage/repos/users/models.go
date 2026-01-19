@@ -6,9 +6,9 @@ import (
 )
 
 type GetUser struct {
-	Id    uuid.UUID
-	Name  string
-	Email string
-	Pass  string
-	Role  models.Role
+	Id       uuid.UUID
+	Name     string
+	Email    string
+	Password string
+	Role     models.Role
 }

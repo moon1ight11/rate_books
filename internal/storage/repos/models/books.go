@@ -1,20 +1,20 @@
 package models
 
 import (
-	"time"
 	"github.com/google/uuid"
+	"time"
 )
 
 type Book struct {
-	ID          uuid.UUID `json:"book_id"`
-	Title       string    `json:"title"`
-	AuthorID    uuid.UUID `json:"author_id"`
+	ID          uuid.UUID
+	Title       string
+	AuthorID    uuid.UUID
 	UserID      uuid.UUID
-	Genre       string `json:"genre"`
-	YearPublic  int    `json:"year_public"`
-	YearRead    int    `json:"year_read"`
-	Grade       int    `json:"grade"`
-	Description string `json:"book_description"`
+	Genre       string
+	YearPublic  int
+	YearRead    int
+	Grade       int
+	Description string
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
 }

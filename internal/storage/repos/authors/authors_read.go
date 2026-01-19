@@ -6,13 +6,13 @@ import (
 )
 
 // получение автора по id
-func (db *Repo) GetAuthorByID(authorID uuid.UUID) (GetAuthor, error) {
+func (db *Repo) GetAuthorByID(authorID uuid.UUID) (GetAuthorRepo, error) {
 	query := `
 				SELECT id, surname, name, country, year_born, description
 				FROM rate_books.authors
 				WHERE id = $1
 			`
-	var author GetAuthor
+	var author GetAuthorRepo
 	err := db.DB.QueryRow(query, authorID).Scan(
 		&author.ID,
 		&author.Surname,
@@ -22,14 +22,14 @@ func (db *Repo) GetAuthorByID(authorID uuid.UUID) (GetAuthor, error) {
 		&author.Description,
 	)
 	if err != nil {
-		return GetAuthor{}, fmt.Errorf("error in GetAuthorByID query: %w", err)
+		return GetAuthorRepo{}, fmt.Errorf("error in GetAuthorByID query: %w", err)
 	}
 
 	return author, nil
 }
 
 // получение списка всех авторов пользователя
-func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]GetAuthor, error) {
+func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]GetAuthorRepo, error) {
 	query := `
 				SELECT DISTINCT 
 					a.id, 
@@ -42,7 +42,7 @@ func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]GetAuthor, error) {
 				JOIN rate_books.books b ON a.id = b.author_id
 				WHERE b.user_id = $1
 			`
-	var authors []GetAuthor
+	var authors []GetAuthorRepo
 	rows, err := db.DB.Query(query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("error in GetAuthorsByUser query: %w", err)
@@ -50,7 +50,7 @@ func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]GetAuthor, error) {
 	defer rows.Close()
 
 	for rows.Next() {
-		var author GetAuthor
+		var author GetAuthorRepo
 		err := rows.Scan(
 			&author.ID,
 			&author.Surname,
@@ -68,12 +68,12 @@ func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]GetAuthor, error) {
 }
 
 // получение списка всех авторов в базе
-func (db *Repo) GetAllAuthors() ([]GetAuthor, error) {
+func (db *Repo) GetAllAuthors() ([]GetAuthorRepo, error) {
 	query := `
 				SELECT id, surname, name, country, year_born, description
 				FROM rate_books.authors
 			`
-	var authors []GetAuthor
+	var authors []GetAuthorRepo
 	rows, err := db.DB.Query(query)
 	if err != nil {
 		return nil, fmt.Errorf("error in GetAllAuthors query: %w", err)
@@ -81,7 +81,7 @@ func (db *Repo) GetAllAuthors() ([]GetAuthor, error) {
 	defer rows.Close()
 
 	for rows.Next() {
-		var author GetAuthor
+		var author GetAuthorRepo
 		err := rows.Scan(
 			&author.ID,
 			&author.Surname,
@@ -92,6 +92,51 @@ func (db *Repo) GetAllAuthors() ([]GetAuthor, error) {
 		)
 		if err != nil {
 			return nil, fmt.Errorf("error in GetAllAuthors scan: %w", err)
+		}
+		authors = append(authors, author)
+	}
+	return authors, nil
+}
+
+// 10 лучших книг в системе по среднему рейтингу
+func (db *Repo) Get10BestAuthors() ([]GetTopAuthor, error) {
+	query := `
+				SELECT 
+    				a.surname,
+   					a.name,
+   					a.country,
+    				a.year_born,
+    				COUNT(*) AS book_count
+				FROM 
+    				rate_books.authors a
+				INNER JOIN 
+    				rate_books.books b ON a.id = b.author_id
+				GROUP BY 
+    				a.id, a.surname, a.name, a.country, a.year_born
+				ORDER BY 
+    				book_count DESC,
+    				a.surname,
+    				a.name
+				LIMIT 10;
+			`
+	var authors []GetTopAuthor
+	rows, err := db.DB.Query(query)
+	if err != nil {
+		return nil, fmt.Errorf("error in Get10BestAuthors query: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var author GetTopAuthor
+		err := rows.Scan(
+			&author.Surname,
+			&author.Name,
+			&author.Country,
+			&author.YearBorn,
+			&author.SummaryBooks,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("error in Get10BestAuthors scan: %w", err)
 		}
 		authors = append(authors, author)
 	}

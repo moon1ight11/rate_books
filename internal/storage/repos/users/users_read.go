@@ -9,12 +9,12 @@ import (
 // получение пользователя по id
 func (db *Repo) GetUserById(userID uuid.UUID) (GetUser, error) {
 	query := `
-				SELECT id, name, email, pass, role
+				SELECT id, name, email, password, role
 				FROM rate_books.users
 				WHERE id = $1
 			`
 	var user GetUser
-	err := db.DB.QueryRow(query, userID).Scan(&user.Id, &user.Name, &user.Email, &user.Pass, &user.Role)
+	err := db.DB.QueryRow(query, userID).Scan(&user.Id, &user.Name, &user.Email, &user.Password, &user.Role)
 	if err != nil {
 		return GetUser{}, fmt.Errorf("error in GetUserById query: %w", err)
 	}
@@ -25,12 +25,12 @@ func (db *Repo) GetUserById(userID uuid.UUID) (GetUser, error) {
 // получение пользователя по email
 func (db *Repo) GetUserByEmail(userEmail string) (GetUser, error) {
 	query := `
-				SELECT id, name, email, pass, role
+				SELECT id, name, email, password, role
 				FROM rate_books.users
 				WHERE email = $1
 			`
 	var user GetUser
-	err := db.DB.QueryRow(query, userEmail).Scan(&user.Id, &user.Name, &user.Email, &user.Pass, &user.Role)
+	err := db.DB.QueryRow(query, userEmail).Scan(&user.Id, &user.Name, &user.Email, &user.Password, &user.Role)
 	if err != nil {
 		// Проверяем, это "запись не найдена" или реальная ошибка БД
 		if err == sql.ErrNoRows {
@@ -76,4 +76,49 @@ func (db *Repo) CheckUserEmail(email string) (bool, error) {
 	}
 
 	return exist, nil
+}
+
+// получение всех пользователей с фильтром на роль
+func (db *Repo) GetAllUsers(role string) ([]GetUser, error) {
+	query := `
+				SELECT id, name, email, role
+				FROM rate_books.users
+				WHERE role = $1
+			`
+	var users []GetUser
+	rows, err := db.DB.Query(query, role)
+	if err != nil {
+		return nil, fmt.Errorf("error in GetUsersByRole query: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var user GetUser
+		err := rows.Scan(
+			&user.Id,
+			&user.Name,
+			&user.Email,
+			&user.Role,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("error in GetUsersByRole scan: %w", err)
+		}
+		users = append(users, user)
+	}
+	return users, nil
+}
+
+// изменение роли
+func (db *Repo) UpdateRole(role string, userID uuid.UUID) error {
+	query := `
+				UPDATE rate_books.users
+				SET role = $1, updated_at = NOW()
+				WHERE id = $2
+			`
+	_, err := db.DB.Exec(query, role, userID)
+	if err != nil {
+		return fmt.Errorf("Error in UpdateRole query: %w", err)
+	}
+
+	return nil
 }

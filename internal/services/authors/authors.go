@@ -1,1 +1,168 @@
 package authors
+
+import (
+	"rate_books/internal/api/models"
+
+	"github.com/google/uuid"
+)
+
+// 10 книг с наивысшим средним рейтингом
+func (a *AuthorsService) TenBestAuthors() ([]models.GetTopAuthor, error) {
+	authorsRepo, err := a.authorsRepo.Get10BestAuthors()
+	if err != nil {
+		return nil, err
+	}
+
+	var authorsApi []models.GetTopAuthor
+
+	for i := range authorsRepo {
+		var authorApi models.GetTopAuthor
+
+		authorApi.Name = authorsRepo[i].Name
+		authorApi.Surname = authorsRepo[i].Surname
+		authorApi.Country = authorsRepo[i].Country
+		authorApi.YearBorn = authorsRepo[i].YearBorn
+		authorApi.SummaryBooks = authorsRepo[i].SummaryBooks
+
+		authorsApi = append(authorsApi, authorApi)
+	}
+
+	return authorsApi, nil
+}
+
+// получение автора по id
+func (a *AuthorsService) GetAuthorByID(authorId uuid.UUID) (models.Author, error) {
+	authorRepo, err := a.authorsRepo.GetAuthorByID(authorId)
+	if err != nil {
+		return models.Author{}, err
+	}
+
+	var authorApi models.Author
+	authorApi.Name = authorRepo.Name
+	authorApi.Surname = authorRepo.Surname
+	authorApi.Country = authorRepo.Country
+	authorApi.YearBorn = authorRepo.YearBorn
+
+	return authorApi, nil
+}
+
+// добалвление автора в БД
+func (a *AuthorsService) CreateAuthor(author models.AuthorCreate) (uuid.UUID, error) {
+	authorId, err := a.authorsRepo.CreateAuthor(
+		author.Surname,
+		author.Name,
+		author.Country,
+		author.YearBorn,
+		author.Description,
+	)
+	if err != nil {
+		return uuid.Nil, err
+	}
+
+	return authorId, nil
+}
+
+// получение всех авторов в системе
+func (a *AuthorsService) GetAllAuthors() ([]models.Author, error) {
+	authorsRepo, err := a.authorsRepo.GetAllAuthors()
+	if err != nil {
+		return nil, err
+	}
+
+	var authorsApi []models.Author
+
+	for i := range authorsRepo {
+		var authorApi models.Author
+
+		authorApi.Name = authorsRepo[i].Name
+		authorApi.Surname = authorsRepo[i].Surname
+		authorApi.Country = authorsRepo[i].Country
+		authorApi.YearBorn = authorsRepo[i].YearBorn
+
+		authorsApi = append(authorsApi, authorApi)
+	}
+
+	return authorsApi, nil
+}
+
+// получение всех авторов пользователя
+func (a *AuthorsService) GetAllUserAuthors(userId uuid.UUID) ([]models.Author, error) {
+	authorsRepo, err := a.authorsRepo.GetAuthorsByUser(userId)
+	if err != nil {
+		return nil, err
+	}
+
+	var authorsApi []models.Author
+
+	for i := range authorsRepo {
+		var authorApi models.Author
+
+		authorApi.Name = authorsRepo[i].Name
+		authorApi.Surname = authorsRepo[i].Surname
+		authorApi.Country = authorsRepo[i].Country
+		authorApi.YearBorn = authorsRepo[i].YearBorn
+
+		authorsApi = append(authorsApi, authorApi)
+	}
+
+	return authorsApi, nil
+}
+
+// обновление автора
+func (a *AuthorsService) UpdateAuthor(author models.AuthorUpdate) (models.AuthorCreate, error) {
+	// открываем транзакцию
+	transaction, err := a.authorsRepo.DB.Begin()
+	if err != nil {
+		return models.AuthorCreate{}, err
+	}
+
+	// отложенно откатываем транзакцию
+	defer transaction.Rollback()
+
+	// обновляем ненулевые поля
+	if author.Name != nil {
+		err := a.authorsRepo.UpdateAuthorName(author.Id, *author.Name, transaction)
+		if err != nil {
+			return models.AuthorCreate{}, err
+		}
+	}
+	if author.Surname != nil {
+		err := a.authorsRepo.UpdateAuthorSurname(author.Id, *author.Surname, transaction)
+		if err != nil {
+			return models.AuthorCreate{}, err
+		}
+	}
+	if author.YearBorn != nil {
+		err := a.authorsRepo.UpdateAuthorYearBorn(author.Id, *author.YearBorn, transaction)
+		if err != nil {
+			return models.AuthorCreate{}, err
+		}
+	}
+	if author.Country != nil {
+		err := a.authorsRepo.UpdateAuthorCountry(author.Id, *author.Country, transaction)
+		if err != nil {
+			return models.AuthorCreate{}, err
+		}
+	}
+	if author.Description != nil {
+		err := a.authorsRepo.UpdateAuthorDescription(author.Id, *author.Description, transaction)
+		if err != nil {
+			return models.AuthorCreate{}, err
+		}
+	}
+
+	updatedAuthorRepo, err := a.authorsRepo.GetAuthorByID(author.Id)
+	if err != nil {
+		return models.AuthorCreate{}, err
+	}
+
+	var updatedAuthorApi models.AuthorCreate
+	updatedAuthorApi.Name = updatedAuthorRepo.Name
+	updatedAuthorApi.Surname = updatedAuthorRepo.Surname
+	updatedAuthorApi.Country = updatedAuthorRepo.Country
+	updatedAuthorApi.YearBorn = updatedAuthorRepo.YearBorn
+	updatedAuthorApi.Description = updatedAuthorRepo.Description
+
+
+	return updatedAuthorApi, nil
+}

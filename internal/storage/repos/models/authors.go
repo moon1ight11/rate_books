@@ -7,12 +7,12 @@ import (
 )
 
 type Author struct {
-	ID          uuid.UUID `json:"author_id"`
-	Surname     string    `json:"surname"`
-	Name        string    `json:"name"`
-	Country     string    `json:"country"`
-	YearBorn    string    `json:"year_born"`
-	Description string    `json:"author_description"`
+	ID          uuid.UUID 
+	Surname     string   
+	Name        string    
+	Country     string    
+	YearBorn    string   
+	Description string    
 	CreatedAt   time.Time
 	UpdatedAt   *time.Time
 }

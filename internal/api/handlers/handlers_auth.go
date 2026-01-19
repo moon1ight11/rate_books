@@ -48,19 +48,44 @@ func (u *AuthHandler) SignUp(c *gin.Context) {
 
 	// проверка заполненности пароля
 	if strings.TrimSpace(user.Password) == "" {
-		log.Println("Pass is empty")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Pass is empty"})
+		log.Println("Password is empty")
+		c.JSON((http.StatusBadRequest), gin.H{"error": "Password is empty"})
 		return
 	}
 
 	// проверяем, есть ли пользователь с указанной почтой или именем
+	exist, err := u.usersService.UserCheck(user.Email, user.Name)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusBadRequest), gin.H{"error": err})
+		return
+	}
+	if exist {
+		log.Println("Name or email already exist")
+		c.JSON((http.StatusBadRequest), gin.H{"error": "Name or email already exist"})
+		return
+	}
 
 	// добавляем пользователя в БД
+	userId, err := u.usersService.UserAdd(user)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusInternalServerError), gin.H{"error": err})
+		return
+	}
 
 	// генерируем токен
+	token, err := u.jwtService.GenerateToken(userId, user.Name, user.Email, user.Role)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
+		return
+	}
 
 	// устанавливаем куки
+	c.SetCookie("cookie", token, 3600, "/", "", false, true)
 
+	c.JSON(http.StatusCreated, gin.H{"user_id": userId})
 }
 
 // авторизация
@@ -75,8 +100,8 @@ func (u *AuthHandler) SignIn(c *gin.Context) {
 
 	// проверка заполненности пароля
 	if strings.TrimSpace(user.Password) == "" {
-		log.Println("Pass is empty")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Pass is empty"})
+		log.Println("Password is empty")
+		c.JSON((http.StatusBadRequest), gin.H{"error": "Password is empty"})
 		return
 	}
 
@@ -87,12 +112,26 @@ func (u *AuthHandler) SignIn(c *gin.Context) {
 		return
 	}
 
-	// проверка пользователя
+	// верификация пользователя
+	foundUser, err := u.usersService.UserVerification(user)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusUnauthorized), gin.H{"error": err.Error()})
+		return
+	}
 
 	// генерируем токен
+	token, err := u.jwtService.GenerateToken(foundUser.Id, foundUser.Name, foundUser.Email, foundUser.Role)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
+		return
+	}
 
 	// устанавливаем куки
+	c.SetCookie("cookie", token, 3600, "/", "", false, true)
 
+	c.JSON(http.StatusOK, gin.H{"user_id": foundUser.Id})
 }
 
 // выход из профиля

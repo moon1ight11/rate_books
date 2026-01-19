@@ -4,14 +4,22 @@ import (
 	"github.com/google/uuid"
 )
 
-type GetBook struct {
-	ID          uuid.UUID `json:"book_id"`
-	Title       string    `json:"title"`
-	AuthorID    uuid.UUID `json:"author_id"`
+type GetBookRepo struct {
+	ID          uuid.UUID
+	Title       string
+	AuthorName  string
 	UserID      uuid.UUID
-	Genre       string `json:"genre"`
-	YearPublic  int    `json:"year_public"`
-	YearRead    int    `json:"year_read"`
-	Grade       int    `json:"grade"`
-	Description string `json:"book_description"`
+	Genre       string
+	YearPublic  int
+	YearRead    int
+	Grade       int
+	Description string
+}
+
+type GetTopBook struct {
+	Title       string
+	AuthorName  string
+	YearPublic  int
+	AverageRate float64
+	NumReaders  int
 }

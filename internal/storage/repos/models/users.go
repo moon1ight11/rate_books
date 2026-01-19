@@ -9,7 +9,7 @@ type User struct {
 	Id        uuid.UUID
 	Name      string
 	Email     string
-	Pass      string
+	Password  string
 	Role      Role
 	CreatedAt time.Time
 	UpdatedAt *time.Time
