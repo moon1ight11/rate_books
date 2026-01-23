@@ -14,7 +14,7 @@ func (db *Repo) CreateUser(
 ) (uuid.UUID, error) {
 	query := `
 				INSERT INTO rate_books.users (name, password, email, role)
-				VALUES ($1, $2, $3)
+				VALUES ($1, $2, $3, $4)
 				RETURNING id
 			`
 

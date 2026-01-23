@@ -1,4 +1,4 @@
-package authors
+package authorsService
 
 import "rate_books/internal/storage/repos/authors"
 

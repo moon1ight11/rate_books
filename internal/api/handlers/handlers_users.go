@@ -7,23 +7,23 @@ import (
 	"net/http"
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/models"
-	"rate_books/internal/services/users"
+	"rate_books/internal/services/usersService"
 	"regexp"
 	"strings"
 )
 
 type UsersHandler struct {
-	usersService *users.UsersService
+	usersService *usersService.UsersService
 	jwtService   jwt.TokenService
 }
 
-func NewUsersHandler(usersService *users.UsersService, jwtService jwt.TokenService) *UsersHandler {
+func NewUsersHandler(usersService *usersService.UsersService, jwtService jwt.TokenService) *UsersHandler {
 	return &UsersHandler{
 		usersService: usersService,
 		jwtService:   jwtService}
 }
 
-// создание админа
+// создание админа (для админа)
 func (u *UsersHandler) CreateAdmin(c *gin.Context) {
 	// получаем пользователя с фронта
 	var user models.UserRegister
@@ -103,7 +103,7 @@ func (u *UsersHandler) GetUser(c *gin.Context) {
 	c.JSON((http.StatusOK), gin.H{"user": user})
 }
 
-// получение одного пользователя
+// получение одного пользователя (для админа)
 func (u *UsersHandler) GetOneUser(c *gin.Context) {
 	// получаем id пользователя из параметров
 	idStr := c.Param("user_id")
@@ -124,7 +124,7 @@ func (u *UsersHandler) GetOneUser(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"user": user})
 }
 
-// получение списка юзеров с фильтром на роль
+// получение списка юзеров с фильтром на роль (для админа)
 func (u *UsersHandler) GetAllUsers(c *gin.Context) {
 	// получаем роль из параметров
 	param := c.Query("role")
@@ -255,7 +255,7 @@ func (u *UsersHandler) UpdateUser(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"UpdatedUser": foundUser})
 }
 
-// обновление роли
+// обновление роли (для админа)
 func (u *UsersHandler) UpdateRole(c *gin.Context) {
 	// получаем id пользователя из параметров
 	idStr := c.Param("user_id")

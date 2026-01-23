@@ -6,16 +6,16 @@ import (
 	"net/http"
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/models"
-	"rate_books/internal/services/users"
+	"rate_books/internal/services/usersService"
 	"strings"
 )
-
+ 
 type AuthHandler struct {
-	usersService *users.UsersService
+	usersService *usersService.UsersService
 	jwtService   jwt.TokenService
 }
 
-func NewAuthHandler(userService *users.UsersService, jwtService jwt.TokenService) *AuthHandler {
+func NewAuthHandler(userService *usersService.UsersService, jwtService jwt.TokenService) *AuthHandler {
 	return &AuthHandler{
 		usersService: userService,
 		jwtService:   jwtService,

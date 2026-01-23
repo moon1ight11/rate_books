@@ -7,16 +7,16 @@ import (
 	"net/http"
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/models"
-	"rate_books/internal/services/books"
+	"rate_books/internal/services/booksService"
 	"strings"
 )
 
 type BooksHandler struct {
-	booksService *books.BooksService
+	booksService *booksService.BooksService
 	jwtService   jwt.TokenService
 }
 
-func NewBooksHandler(booksService *books.BooksService, jwtService jwt.TokenService) *BooksHandler {
+func NewBooksHandler(booksService *booksService.BooksService, jwtService jwt.TokenService) *BooksHandler {
 	return &BooksHandler{
 		booksService: booksService,
 		jwtService:   jwtService}
@@ -131,7 +131,7 @@ func (b *BooksHandler) GetAllUserBooks(c *gin.Context) {
 	c.JSON((http.StatusOK), gin.H{"books": books})
 }
 
-// получение всех книг в системе
+// получение всех книг в системе (для админа)
 func (b *BooksHandler) GetAllBooks(c *gin.Context) {
 	books, err := b.booksService.GetAllBooks()
 	if err != nil {
@@ -214,6 +214,63 @@ func (b *BooksHandler) UpdateBook(c *gin.Context) {
 	c.JSON((http.StatusOK), gin.H{"book": book})
 }
 
+// обновление книги (для админа)
+func (b *BooksHandler) UpdateAnyBook(c *gin.Context) {
+	// получаем обновленную книгу с фронта
+	var updatedBook models.UpdateBook
+	if err := c.ShouldBindJSON(&updatedBook); err != nil {
+		log.Println("Error in ShouldBindJSON", err)
+		c.JSON((http.StatusBadRequest), gin.H{"error": err.Error()})
+		return
+	}
+
+	// проверяем поля
+	if updatedBook.Title != nil {
+		if strings.TrimSpace(*updatedBook.Title) == "" {
+			log.Println("New title is empty")
+			c.JSON((http.StatusBadRequest), gin.H{"error": "New title is empty"})
+			return
+		}
+	}
+	if updatedBook.AuthorId != nil {
+		if updatedBook.AuthorId == &uuid.Nil {
+			log.Println("New author Id is empty")
+			c.JSON((http.StatusBadRequest), gin.H{"error": "New author Id is empty"})
+			return
+		}
+	}
+	if updatedBook.Genre != nil {
+		if strings.TrimSpace(*updatedBook.Genre) == "" {
+			log.Println("New genre is empty")
+			c.JSON((http.StatusBadRequest), gin.H{"error": "New genre is empty"})
+			return
+		}
+	}
+	if updatedBook.Description != nil {
+		if strings.TrimSpace(*updatedBook.Description) == "" {
+			log.Println("New description is empty")
+			c.JSON((http.StatusBadRequest), gin.H{"error": "New description is empty"})
+			return
+		}
+	}
+	if updatedBook.Grade != nil {
+		if *updatedBook.Grade > 10 && *updatedBook.Grade < 0 {
+			log.Println("Wrong grade")
+			c.JSON((http.StatusBadRequest), gin.H{"error": "wrong grade"})
+			return
+		}
+	}
+
+	book, err := b.booksService.UpdateBook(updatedBook, updatedBook.UserId)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON((http.StatusOK), gin.H{"book": book})
+}
+
 // удаление книги
 func (b *BooksHandler) DeleteBook(c *gin.Context) {
 	// получаем id пользователя из контекста
@@ -240,6 +297,27 @@ func (b *BooksHandler) DeleteBook(c *gin.Context) {
 	}
 
 	err = b.booksService.DeleteBook(bookId, userID)
+	if err != nil {
+		log.Println(err)
+		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON((http.StatusOK), gin.H{"message": "successfull delete"})
+}
+
+// удаление книги (для админа)
+func (b *BooksHandler) DeleteAnyBook(c *gin.Context) {
+	// получаем id книги из параметров
+	idStr := c.Param("book_id")
+	bookId, err := uuid.Parse(idStr)
+	if err != nil {
+		log.Println("Error in parse uuid", err)
+		c.JSON((http.StatusBadRequest), gin.H{"error": "Error in parse uuid"})
+		return
+	}
+
+	err = b.booksService.DeleteAnyBook(bookId)
 	if err != nil {
 		log.Println(err)
 		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})

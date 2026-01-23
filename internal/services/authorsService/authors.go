@@ -1,4 +1,4 @@
-package authors
+package authorsService
 
 import (
 	"github.com/google/uuid"
@@ -162,5 +162,6 @@ func (a *AuthorsService) UpdateAuthor(author models.AuthorUpdate) (models.Author
 	updatedAuthorApi.YearBorn = updatedAuthorRepo.YearBorn
 	updatedAuthorApi.Description = updatedAuthorRepo.Description
 
+	transaction.Commit()
 	return updatedAuthorApi, nil
 }

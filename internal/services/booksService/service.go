@@ -1,13 +1,13 @@
-package books
+package booksService
 
 import (
-	"rate_books/internal/services/authors"
+	"rate_books/internal/services/authorsService"
 	"rate_books/internal/storage/repos/books"
 )
 
 type BooksService struct {
 	booksRepo *books.Repo
-	authors.AuthorsService
+	authorsService.AuthorsService
 }
 
 func NewBooksService(booksRepo *books.Repo) *BooksService {

@@ -118,20 +118,12 @@ func (r *Router) Init(jwtService jwt.TokenService) {
 	adminGroup.DELETE("/users/:user_id", r.usersHandler.DeleteOneUser)
 	//// КНИГИ ////
 	// получение всех книг на сайте
-	adminGroup.GET("/books")
-	// получение всех книг одного пользователя
-	adminGroup.GET("/users/books/:user_id")
-	// получение одной книги
-	adminGroup.GET("/books/:book_id")
-	// обновление книги одного пользователя
-	adminGroup.PATCH("/books/:book_id")
-	// удаление книги пользователя
-	adminGroup.DELETE("/books/:book_id")
+	adminGroup.GET("/books", r.booksHandler.GetAllBooks)
+	// обновление любой книги
+	adminGroup.PATCH("/books", r.booksHandler.UpdateAnyBook)
+	// удаление любой книги
+	adminGroup.DELETE("/books/:book_id", r.booksHandler.DeleteAnyBook)
 	//// АВТОРЫ ////
-	// получение всех авторов одного пользователя
-	adminGroup.GET("/users/authors/:user_id")
-	// получение одного автора
-	adminGroup.GET("/authors/:author_id")
-	// обновление автора одного пользователя
-	adminGroup.PATCH("/authors/:author_id")
+	// обновление автора
+	adminGroup.PATCH("/authors/:author_id", r.authorsHandler.UpdateAuthor)
 }

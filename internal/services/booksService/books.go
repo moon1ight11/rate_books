@@ -1,4 +1,4 @@
-package books
+package booksService
 
 import (
 	"fmt"
@@ -205,6 +205,7 @@ func (b *BooksService) UpdateBook(book models.UpdateBook, userId uuid.UUID) (mod
 	UpdatedBookApi.Description = updatedBookRepo.Description
 	UpdatedBookApi.Grade = updatedBookRepo.Grade
 
+	transaction.Commit()
 	return UpdatedBookApi, nil
 }
 
@@ -218,6 +219,17 @@ func (b *BooksService) DeleteBook(bookId uuid.UUID, userId uuid.UUID) error {
 
 	// удаляем книгу
 	err = b.booksRepo.DeleteBook(bookId)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// удаление книги (для админа)
+func (b *BooksService) DeleteAnyBook(bookId uuid.UUID) error {
+	// удаляем книгу
+	err := b.booksRepo.DeleteBook(bookId)
 	if err != nil {
 		return err
 	}

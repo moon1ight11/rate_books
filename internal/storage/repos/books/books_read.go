@@ -10,8 +10,8 @@ import (
 func (db *Repo) GetBookById(bookID uuid.UUID, userId uuid.UUID) (GetBookRepo, error) {
 	query := `
 				SELECT
-					b.id 
-    				b.title
+					b.id,
+    				b.title,
     				CONCAT(a.name, ' ', a.surname) AS author_name,
 					b.genre
     				b.year_public,
@@ -51,7 +51,7 @@ func (db *Repo) Get10BestBooks() ([]GetTopBook, error) {
     				CONCAT(a.name, ' ', a.surname) AS author_name,
     				b.year_public,
     				ROUND(AVG(b.grade)::numeric, 2) AS average_rating,
-    				COUNT(DISTINCT b.user_id) AS number_of_readers,
+    				COUNT(DISTINCT b.user_id) AS number_of_readers
 				FROM 
     				rate_books.books b
 				JOIN 

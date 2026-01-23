@@ -14,7 +14,7 @@ VALUES
 -- +goose StatementEnd
 -- +goose Down
 -- +goose StatementBegin
-DELETE FROM bank_app.users
+DELETE FROM rate_books.users
 WHERE
     id = '00000000-0000-0000-0000-000000000001';
 

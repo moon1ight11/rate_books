@@ -7,15 +7,15 @@ import (
 	"net/http"
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/models"
-	"rate_books/internal/services/authors"
+	"rate_books/internal/services/authorsService"
 )
 
 type AuthorsHandler struct {
-	authorsService *authors.AuthorsService
+	authorsService *authorsService.AuthorsService
 	jwtService     jwt.TokenService
 }
 
-func NewAuthorsHandler(authorsService *authors.AuthorsService, jwtService jwt.TokenService) *AuthorsHandler {
+func NewAuthorsHandler(authorsService *authorsService.AuthorsService, jwtService jwt.TokenService) *AuthorsHandler {
 	return &AuthorsHandler{
 		authorsService: authorsService,
 		jwtService:     jwtService}
