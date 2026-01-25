@@ -89,7 +89,7 @@ func (r *Router) Init(jwtService jwt.TokenService) {
 	// получение одной книги пользователя
 	basicGroup.GET("/users/books/:book_id", r.booksHandler.GetOneBook)
 	// обновление книги
-	basicGroup.PATCH("/users/books", r.booksHandler.UpdateBook)
+	basicGroup.PATCH("/users/books/:book_id", r.booksHandler.UpdateBook)
 	// удаление книги
 	basicGroup.DELETE("/users/books/:book_id", r.booksHandler.DeleteBook)
 	//// АВТОРЫ ////

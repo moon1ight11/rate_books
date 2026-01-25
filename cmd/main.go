@@ -43,7 +43,7 @@ func main() {
 
 	usersService := usersService.NewUsersService(usersRepo)
 	authorsService := authorsService.NewAuthorsService(authorsRepo)
-	booksService := booksService.NewBooksService(booksRepo)
+	booksService := booksService.NewBooksService(booksRepo, authorsService)
 
 	authHandler := handlers.NewAuthHandler(usersService, jwtService)
 	usersHandler := handlers.NewUsersHandler(usersService, jwtService)
@@ -58,7 +58,10 @@ func main() {
 		authorsHandler,
 	)
 
-	// иниуиализация роутов
+	// инициализация роутов
+	router.Init(jwtService)
+
+	// запуск роутера
 	err = router.Run()
 	if err != nil {
 		log.Fatal("Failed to run Gin router", err)

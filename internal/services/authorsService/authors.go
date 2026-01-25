@@ -49,6 +49,7 @@ func (a *AuthorsService) TenBestAuthors() ([]models.GetTopAuthor, error) {
 	for i := range authorsRepo {
 		var authorApi models.GetTopAuthor
 
+		authorApi.Id = authorsRepo[i].Id
 		authorApi.Name = authorsRepo[i].Name
 		authorApi.Surname = authorsRepo[i].Surname
 		authorApi.Country = authorsRepo[i].Country
@@ -150,18 +151,20 @@ func (a *AuthorsService) UpdateAuthor(author models.AuthorUpdate) (models.Author
 		}
 	}
 
+	transaction.Commit()
+
 	updatedAuthorRepo, err := a.authorsRepo.GetAuthorByID(author.Id)
 	if err != nil {
 		return models.AuthorCreate{}, err
 	}
 
 	var updatedAuthorApi models.AuthorCreate
+	updatedAuthorApi.Id = updatedAuthorRepo.ID
 	updatedAuthorApi.Name = updatedAuthorRepo.Name
 	updatedAuthorApi.Surname = updatedAuthorRepo.Surname
 	updatedAuthorApi.Country = updatedAuthorRepo.Country
 	updatedAuthorApi.YearBorn = updatedAuthorRepo.YearBorn
 	updatedAuthorApi.Description = updatedAuthorRepo.Description
 
-	transaction.Commit()
 	return updatedAuthorApi, nil
 }

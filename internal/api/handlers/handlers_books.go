@@ -46,6 +46,8 @@ func (b *BooksHandler) CreateBook(c *gin.Context) {
 		return
 	}
 
+	log.Println(book)
+
 	// добавляем книгу в БД
 	bookId, err := b.booksService.CreateBook(book, userId)
 	if err != nil {
@@ -101,7 +103,7 @@ func (b *BooksHandler) TopTenBooks(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"books": books})
+	c.JSON(http.StatusOK, gin.H{"books": books})
 }
 
 // получение всех книг пользователя
@@ -159,6 +161,15 @@ func (b *BooksHandler) UpdateBook(c *gin.Context) {
 		return
 	}
 
+	// получаем id книги из параметров
+	idStr := c.Param("book_id")
+	bookId, err := uuid.Parse(idStr)
+	if err != nil {
+		log.Println("Error in parse uuid", err)
+		c.JSON((http.StatusBadRequest), gin.H{"error": "Error in parse uuid"})
+		return
+	}
+
 	// получаем обновленную книгу с фронта
 	var updatedBook models.UpdateBook
 	if err := c.ShouldBindJSON(&updatedBook); err != nil {
@@ -166,6 +177,9 @@ func (b *BooksHandler) UpdateBook(c *gin.Context) {
 		c.JSON((http.StatusBadRequest), gin.H{"error": err.Error()})
 		return
 	}
+
+	updatedBook.Id = bookId
+	updatedBook.UserId = userId
 
 	// проверяем поля
 	if updatedBook.Title != nil {
@@ -197,7 +211,7 @@ func (b *BooksHandler) UpdateBook(c *gin.Context) {
 		}
 	}
 	if updatedBook.Grade != nil {
-		if *updatedBook.Grade > 10 && *updatedBook.Grade < 0 {
+		if *updatedBook.Grade > 10 || *updatedBook.Grade < 0 {
 			log.Println("Wrong grade")
 			c.JSON((http.StatusBadRequest), gin.H{"error": "wrong grade"})
 			return

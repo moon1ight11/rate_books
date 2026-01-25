@@ -72,7 +72,7 @@ func (a *AuthorsHandler) TopTenAuthors(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"authors": authors})
+	c.JSON(http.StatusOK, gin.H{"authors": authors})
 }
 
 // получение всех авторов одного пользователя

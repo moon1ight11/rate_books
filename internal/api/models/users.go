@@ -4,6 +4,7 @@ import "github.com/google/uuid"
 
 // роли юзеров
 type Role string
+
 const (
 	RoleBasic Role = "Basic"
 	RoleAdmin Role = "Admin"
@@ -34,4 +35,9 @@ type UserUpdate struct {
 	Name     *string   `json:"name"`
 	Password *string   `json:"password"`
 	Email    *string   `json:"email" binding:"required,email"`
+}
+
+// обновление роли
+type RoleUpdate struct {
+	Role string `json:"role"`
 }

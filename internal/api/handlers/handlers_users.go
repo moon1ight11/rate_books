@@ -267,14 +267,16 @@ func (u *UsersHandler) UpdateRole(c *gin.Context) {
 	}
 
 	// получаем роль с фронта
-	var role models.Role
+	var role models.RoleUpdate
 	if err := c.ShouldBindJSON(&role); err != nil {
 		log.Println("Error in ShouldBindJSON", err)
 		c.JSON((http.StatusBadRequest), gin.H{"error": err.Error()})
 		return
 	}
 
-	err = u.usersService.UpdateRole(role, userID)
+	roleApi := models.Role(role.Role)
+
+	err = u.usersService.UpdateRole(roleApi, userID)
 	if err != nil {
 		log.Println(err)
 		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})

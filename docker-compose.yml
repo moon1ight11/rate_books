@@ -2,10 +2,10 @@ services:
   postgres:
     image: postgres:17.5-alpine3.21
     ports:
-      - 25432:5432
+      - 15432:5432
     environment:
       - POSTGRES_USER=fedor
       - POSTGRES_PASSWORD=fedor_pass
-      - POSTGRES_DB=rate
+      - POSTGRES_DB=rate_books
     volumes:
       - "./temp_files/postgresql_data:/var/lib/postgresql/data"

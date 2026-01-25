@@ -14,6 +14,7 @@ type GetAuthorRepo struct {
 }
 
 type GetTopAuthor struct {
+	Id           uuid.UUID
 	Surname      string
 	Name         string
 	Country      string

@@ -1,18 +1,21 @@
 package booksService
 
 import (
-	"fmt"
-	"github.com/google/uuid"
+	"log"
 	"rate_books/internal/api/models"
+
+	"github.com/google/uuid"
 )
 
 // создание книги
 func (b *BooksService) CreateBook(book models.BookCreate, userId uuid.UUID) (uuid.UUID, error) {
 	// проверяем, что существует указанный автор
-	_, err := b.AuthorsService.GetAuthorByID(book.AuthorId)
+	_, err := b.authorsService.GetAuthorByID(book.AuthorId)
 	if err != nil {
 		return uuid.Nil, err
 	}
+
+	log.Println(book)
 
 	// добавляем книгу
 	bookId, err := b.booksRepo.CreateBook(
@@ -132,9 +135,11 @@ func (b *BooksService) GetAllBooks() ([]models.BookForAdmin, error) {
 
 // обновление книги
 func (b *BooksService) UpdateBook(book models.UpdateBook, userId uuid.UUID) (models.GetBook, error) {
-	// проверяем, принадлежит ли книга пользователю
-	if book.UserId != userId {
-		return models.GetBook{}, fmt.Errorf("book not belong to this user")
+	// находим книгу по id книги и пользователя, если не совпадает - будет ошибка
+	log.Println(book.Id, userId)
+	_, err := b.booksRepo.GetBookById(book.Id, book.UserId)
+	if err != nil {
+		return models.GetBook{}, err
 	}
 
 	// открываем транзакцию
@@ -190,6 +195,8 @@ func (b *BooksService) UpdateBook(book models.UpdateBook, userId uuid.UUID) (mod
 		}
 	}
 
+	transaction.Commit()
+
 	updatedBookRepo, err := b.booksRepo.GetBookById(book.Id, book.UserId)
 	if err != nil {
 		return models.GetBook{}, err
@@ -205,7 +212,6 @@ func (b *BooksService) UpdateBook(book models.UpdateBook, userId uuid.UUID) (mod
 	UpdatedBookApi.Description = updatedBookRepo.Description
 	UpdatedBookApi.Grade = updatedBookRepo.Grade
 
-	transaction.Commit()
 	return UpdatedBookApi, nil
 }
 

@@ -32,6 +32,7 @@ func (db *Repo) GetAuthorByID(authorID uuid.UUID) (GetAuthorRepo, error) {
 func (db *Repo) Get10BestAuthors() ([]GetTopAuthor, error) {
 	query := `
 				SELECT 
+					a.id,
     				a.surname,
    					a.name,
    					a.country,
@@ -59,6 +60,7 @@ func (db *Repo) Get10BestAuthors() ([]GetTopAuthor, error) {
 	for rows.Next() {
 		var author GetTopAuthor
 		err := rows.Scan(
+			&author.Id,
 			&author.Surname,
 			&author.Name,
 			&author.Country,

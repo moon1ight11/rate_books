@@ -13,7 +13,7 @@ func (db *Repo) GetBookById(bookID uuid.UUID, userId uuid.UUID) (GetBookRepo, er
 					b.id,
     				b.title,
     				CONCAT(a.name, ' ', a.surname) AS author_name,
-					b.genre
+					b.genre,
     				b.year_public,
 					b.year_read,
 					b.grade,
@@ -93,10 +93,10 @@ func (db *Repo) Get10BestBooks() ([]GetTopBook, error) {
 func (db *Repo) GetBooksByUser(userID uuid.UUID) ([]GetBookRepo, error) {
 	query := `
 				SELECT
-					b.id 
-    				b.title
+					b.id,
+    				b.title,
     				CONCAT(a.name, ' ', a.surname) AS author_name,
-					b.genre
+					b.genre,
     				b.year_public,
 					b.year_read,
 					b.grade,

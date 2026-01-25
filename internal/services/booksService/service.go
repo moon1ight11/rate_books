@@ -6,10 +6,13 @@ import (
 )
 
 type BooksService struct {
-	booksRepo *books.Repo
-	authorsService.AuthorsService
+	booksRepo      *books.Repo
+	authorsService *authorsService.AuthorsService
 }
 
-func NewBooksService(booksRepo *books.Repo) *BooksService {
-	return &BooksService{booksRepo: booksRepo}
+func NewBooksService(booksRepo *books.Repo, authorsService *authorsService.AuthorsService) *BooksService {
+	return &BooksService{
+		booksRepo:      booksRepo,
+		authorsService: authorsService,
+	}
 }
