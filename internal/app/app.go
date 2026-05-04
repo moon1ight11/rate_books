@@ -57,7 +57,7 @@ func NewApp() (*Dependencies, error) {
 	deps.DB = db
 
 	if err := db.UpMigrations(); err != nil {
-		return nil, fmt.Errorf("failed to run migrations: %w", err)
+		return nil, fmt.Errorf("failed to upping migrations: %w", err)
 	}
 
 	deps.JWTService = jwt.NewJWTService(cfg.JWT.Secret, cfg.JWT.Expiration)
@@ -94,6 +94,7 @@ func (d *Dependencies) initHandlers() {
 
 func (d *Dependencies) initRouter() {
 	d.Router = api.NewRouter(
+		d.Config,
 		d.AuthHandler,
 		d.UsersHandler,
 		d.BooksHandler,

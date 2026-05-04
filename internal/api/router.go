@@ -1,9 +1,11 @@
 package api
 
 import (
+	"fmt"
 	"rate_books/internal/api/handlers"
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/middlewares"
+	"rate_books/internal/config"
 	"rate_books/pkg/logger"
 
 	"github.com/gofiber/fiber/v2"
@@ -11,6 +13,7 @@ import (
 )
 
 type Router struct {
+	cfg            *config.Config
 	logger         logger.Logger
 	authHandler    *handlers.AuthHandler
 	usersHandler   *handlers.UsersHandler
@@ -21,6 +24,7 @@ type Router struct {
 }
 
 func NewRouter(
+	cfg *config.Config,
 	authHandler *handlers.AuthHandler,
 	usersHandler *handlers.UsersHandler,
 	booksHandler *handlers.BooksHandler,
@@ -29,6 +33,7 @@ func NewRouter(
 	logger logger.Logger,
 ) *Router {
 	return &Router{
+		cfg:            cfg,
 		authHandler:    authHandler,
 		usersHandler:   usersHandler,
 		booksHandler:   booksHandler,
@@ -51,7 +56,7 @@ func NewRouter(
 
 func (r *Router) Run() error {
 	r.Init()
-	return r.engine.Listen(":8080")
+	return r.engine.Listen(fmt.Sprintf("%s:%s", r.cfg.Server.Host, r.cfg.Server.Port))
 }
 
 func (r *Router) Shutdown() error {
@@ -59,7 +64,7 @@ func (r *Router) Shutdown() error {
 }
 
 func (r *Router) Init() {
-	// CORS middleware
+	// мидлвара для корсы
 	r.engine.Use(cors.New(cors.Config{
 		AllowOrigins:     "http://localhost:3000",
 		AllowCredentials: true,
@@ -67,7 +72,7 @@ func (r *Router) Init() {
 		AllowMethods:     "POST, OPTIONS, GET, PUT, PATCH, DELETE",
 	}))
 
-	// Группировка роутов
+	// группировка роутов
 	api := r.engine.Group("/api/v1")
 
 	authGroup := api.Group("/auth")
@@ -75,21 +80,21 @@ func (r *Router) Init() {
 	basicGroup := api.Group("/private/basic")
 	adminGroup := api.Group("/private/admin")
 
-	// Middleware для аутентификации
+	// аутентификация
 	basicGroup.Use(middlewares.Auth(r.jwtService, r.logger))
 	adminGroup.Use(middlewares.Auth(r.jwtService, r.logger))
 
-	// Middleware для проверки ролей
+	// проверка ролей
 	basicGroup.Use(middlewares.AuthUser(r.logger))
 	adminGroup.Use(middlewares.AuthAdmin(r.logger))
 
-	// === ПУБЛИЧНЫЕ РОУТЫ ===
+	// ... // ... ПУБЛИЧНЫЕ РУЧКИ // ... // ...
 	// Книги с наивысшим средним рейтингом
 	publicGroup.Get("/books/top", r.booksHandler.TopTenBooks)
 	// Авторы с наивысшим средним рейтингом
 	publicGroup.Get("/authors/top", r.authorsHandler.TopTenAuthors)
 
-	// === АУТЕНТИФИКАЦИЯ ===
+	// ... // ... АУТЕНТИФИКАЦИЯ // ... // ...
 	// Регистрация
 	authGroup.Post("/sign-up", r.authHandler.SignUp)
 	// Авторизация
@@ -97,7 +102,7 @@ func (r *Router) Init() {
 	// Разлогин
 	authGroup.Get("/sign-out", r.authHandler.SignOut)
 
-	// === БАЗОВЫЙ ДОСТУП ===
+	// ... // ... ЮЗЕРСКИЕ РУЧКИ // ... // ...
 	// Юзеры
 	basicGroup.Get("/users", r.usersHandler.GetUser)
 	basicGroup.Patch("/users", r.usersHandler.UpdateUser)
@@ -117,7 +122,7 @@ func (r *Router) Init() {
 	basicGroup.Get("/users/authors/:author_id", r.authorsHandler.GetAuthorById)
 	basicGroup.Patch("/users/authors/:author_id", r.authorsHandler.UpdateAuthor)
 
-	// === АДМИН ДОСТУП ===
+	// ... // ... АДМИНСКИЕ РУЧКИ // ... // ...
 	// Юзеры
 	adminGroup.Post("/users", r.usersHandler.CreateAdmin)
 	adminGroup.Get("/users", r.usersHandler.GetAllUsers)

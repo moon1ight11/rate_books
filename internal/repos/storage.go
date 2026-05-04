@@ -25,7 +25,7 @@ func (d *DataBase) UpMigrations() error {
 
 // соединение с DB и return экземпляра
 func NewStorage(cfg *config.Config) (*DataBase, error) {
-	connStr := fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
+	connStr := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
 		cfg.Database.Host,
 		cfg.Database.Port,
 		cfg.Database.User,

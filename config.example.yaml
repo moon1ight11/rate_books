@@ -1,0 +1,22 @@
+environment: "development"
+
+server:
+  port: "8080"
+  host: "localhost"
+
+database:
+  host: "localhost"
+  port: "15432"
+  name: "rate_books"
+  user: "user_name"
+  password: "user_pass"
+  migrationsDir: "./internal/repos/migrations"
+
+jwt:
+  secret: "jwt-secret"
+  expiration: "24h"
+
+logger:
+  level: "debug"
+  filepath: "logs/RateBooksLogs.log"
+  maxsize: 10

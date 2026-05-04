@@ -11,13 +11,13 @@ type Config struct {
 }
 
 type ServerConfig struct {
-	Port int    `mapstructure:"port"`
+	Port string `mapstructure:"port"`
 	Host string `mapstructure:"host"`
 }
 
 type DatabaseConfig struct {
 	Host          string `mapstructure:"host"`
-	Port          int    `mapstructure:"port"`
+	Port          string `mapstructure:"port"`
 	Name          string `mapstructure:"name"`
 	User          string `mapstructure:"user"`
 	Password      string `mapstructure:"password"`

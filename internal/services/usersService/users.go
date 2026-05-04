@@ -2,15 +2,22 @@ package usersService
 
 import (
 	"fmt"
-	"github.com/google/uuid"
 	"rate_books/internal/api/models"
+
+	"github.com/google/uuid"
+	"golang.org/x/crypto/bcrypt"
 )
 
 // добавление базового пользователя в БД
 func (u *UsersService) UserAdd(user models.UserRegister) (uuid.UUID, error) {
 	user.Role = models.RoleBasic
 
-	userId, err := u.usersRepo.CreateUser(user.Name, user.Password, user.Email, string(user.Role))
+	hashedPass, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return uuid.Nil, err
+	}
+
+	userId, err := u.usersRepo.CreateUser(user.Name, string(hashedPass), user.Email, string(user.Role))
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("Error in UserAdd: %w", err)
 	}
@@ -22,9 +29,14 @@ func (u *UsersService) UserAdd(user models.UserRegister) (uuid.UUID, error) {
 func (u *UsersService) CreateAdmin(user models.UserRegister) (uuid.UUID, error) {
 	user.Role = models.RoleAdmin
 
+	hashedPass, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return uuid.Nil, err
+	}
+
 	adminId, err := u.usersRepo.CreateUser(
 		user.Name,
-		user.Password,
+		string(hashedPass),
 		user.Email,
 		string(user.Role),
 	)
@@ -65,7 +77,8 @@ func (u *UsersService) UserVerification(User models.UserAutorization) (models.Us
 		return models.UserGet{}, fmt.Errorf("Error in UserVerification: %w", err)
 	}
 
-	if foundUser.Password != User.Password {
+	err = bcrypt.CompareHashAndPassword([]byte(foundUser.Password), []byte(User.Password))
+	if err != nil {
 		return models.UserGet{}, fmt.Errorf("Error in UserVerification: passwords not match")
 	}
 
@@ -141,7 +154,11 @@ func (u *UsersService) UserUpdate(
 	}
 
 	if password != nil {
-		err = u.usersRepo.UpdateUserPassword(*password, ID, transaction)
+		hashedPass, err := bcrypt.GenerateFromPassword([]byte(*password), bcrypt.DefaultCost)
+		if err != nil {
+			return fmt.Errorf("Error in UserUpdate: %w", err)
+		}
+		err = u.usersRepo.UpdateUserPassword(string(hashedPass), ID, transaction)
 		if err != nil {
 			return fmt.Errorf("Error in UserUpdate: %w", err)
 		}
