@@ -1,142 +1,170 @@
 package handlers
 
 import (
-	"github.com/gin-gonic/gin"
 	"log"
-	"net/http"
+	"strings"
+
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/models"
 	"rate_books/internal/services/usersService"
-	"strings"
+	"rate_books/pkg/logger"
+
+	"github.com/gofiber/fiber/v2"
 )
- 
+
 type AuthHandler struct {
 	usersService *usersService.UsersService
 	jwtService   jwt.TokenService
+	logger       logger.Logger
 }
 
-func NewAuthHandler(userService *usersService.UsersService, jwtService jwt.TokenService) *AuthHandler {
+func NewAuthHandler(
+	userService *usersService.UsersService,
+	jwtService jwt.TokenService,
+	logger logger.Logger,
+) *AuthHandler {
 	return &AuthHandler{
 		usersService: userService,
 		jwtService:   jwtService,
+		logger:       logger,
 	}
 }
 
-// регистрация
-func (u *AuthHandler) SignUp(c *gin.Context) {
-	// получаем данные пользователя с фронта
+func (u *AuthHandler) SignUp(c *fiber.Ctx) error {
 	var user models.UserRegister
-	if err := c.ShouldBindJSON(&user); err != nil {
-		log.Println("Error in ShouldBindJSON", err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": err.Error()})
-		return
+	if err := c.BodyParser(&user); err != nil {
+		log.Println("Error in BodyParser", err)
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	// проверка заполненности имени пользователя
 	if strings.TrimSpace(user.Name) == "" {
 		log.Println("Name is empty")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Name is empty"})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Name is empty",
+		})
 	}
-
-	// проверка заполненности почты
 	if strings.TrimSpace(user.Email) == "" {
 		log.Println("Email is empty")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Email is empty"})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Email is empty",
+		})
 	}
-
-	// проверка заполненности пароля
 	if strings.TrimSpace(user.Password) == "" {
 		log.Println("Password is empty")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Password is empty"})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Password is empty",
+		})
 	}
 
-	// проверяем, есть ли пользователь с указанной почтой или именем
 	exist, err := u.usersService.UserCheck(user.Email, user.Name)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": err})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 	if exist {
 		log.Println("Name or email already exist")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Name or email already exist"})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Name or email already exist",
+		})
 	}
 
-	// добавляем пользователя в БД
 	userId, err := u.usersService.UserAdd(user)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err})
-		return
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	// генерируем токен
 	token, err := u.jwtService.GenerateToken(userId, user.Name, user.Email, user.Role)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	// устанавливаем куки
-	c.SetCookie("cookie", token, 3600, "/", "", false, true)
+	c.Cookie(&fiber.Cookie{
+		Name:     "cookie",
+		Value:    token,
+		Path:     "/",
+		MaxAge:   3600,
+		HTTPOnly: true,
+		Secure:   false,
+	})
 
-	c.JSON(http.StatusCreated, gin.H{"user_id": userId})
+	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
+		"user_id": userId,
+	})
 }
 
-// авторизация
-func (u *AuthHandler) SignIn(c *gin.Context) {
-	// получаем данные пользователя с фронта
+func (u *AuthHandler) SignIn(c *fiber.Ctx) error {
 	var user models.UserAutorization
-	if err := c.ShouldBindJSON(&user); err != nil {
-		log.Println("Error in ShouldBindJSON", err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": err.Error()})
-		return
+	if err := c.BodyParser(&user); err != nil {
+		log.Println("Error in BodyParser", err)
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	// проверка заполненности пароля
 	if strings.TrimSpace(user.Password) == "" {
 		log.Println("Password is empty")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Password is empty"})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Password is empty",
+		})
 	}
-
-	// проверка заполненности почты
 	if strings.TrimSpace(user.Email) == "" {
 		log.Println("Email is empty")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Email is empty"})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Email is empty",
+		})
 	}
 
-	// верификация пользователя
 	foundUser, err := u.usersService.UserVerification(user)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusUnauthorized), gin.H{"error": err.Error()})
-		return
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	// генерируем токен
 	token, err := u.jwtService.GenerateToken(foundUser.Id, foundUser.Name, foundUser.Email, foundUser.Role)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	// устанавливаем куки
-	c.SetCookie("cookie", token, 3600, "/", "", false, true)
+	c.Cookie(&fiber.Cookie{
+		Name:     "cookie",
+		Value:    token,
+		Path:     "/",
+		MaxAge:   3600,
+		HTTPOnly: true,
+		Secure:   false,
+	})
 
-	c.JSON(http.StatusOK, gin.H{"user_id": foundUser.Id})
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"user_id": foundUser.Id,
+	})
 }
 
-// выход из профиля
-func (u *AuthHandler) SignOut(c *gin.Context) {
-	c.SetCookie("cookie", "1", -1, "/", "", false, false)
+func (u *AuthHandler) SignOut(c *fiber.Ctx) error {
+	c.Cookie(&fiber.Cookie{
+		Name:     "cookie",
+		Value:    "1",
+		Path:     "/",
+		MaxAge:   -1,
+		HTTPOnly: false,
+		Secure:   false,
+	})
 
-	c.JSON(http.StatusOK, gin.H{"message": "success"})
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"message": "success",
+	})
 }

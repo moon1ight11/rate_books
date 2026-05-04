@@ -1,277 +1,253 @@
 package handlers
 
 import (
-	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"log"
-	"net/http"
+	"regexp"
+	"strings"
+
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/models"
 	"rate_books/internal/services/usersService"
-	"regexp"
-	"strings"
+	"rate_books/pkg/logger"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
 )
 
 type UsersHandler struct {
 	usersService *usersService.UsersService
 	jwtService   jwt.TokenService
+	logger       logger.Logger
 }
 
-func NewUsersHandler(usersService *usersService.UsersService, jwtService jwt.TokenService) *UsersHandler {
+func NewUsersHandler(
+	usersService *usersService.UsersService,
+	jwtService jwt.TokenService,
+	logger logger.Logger,
+) *UsersHandler {
 	return &UsersHandler{
 		usersService: usersService,
-		jwtService:   jwtService}
+		jwtService:   jwtService,
+		logger:       logger,
+	}
 }
 
-// создание админа (для админа)
-func (u *UsersHandler) CreateAdmin(c *gin.Context) {
-	// получаем пользователя с фронта
+// CreateAdmin - создание админа
+func (u *UsersHandler) CreateAdmin(c *fiber.Ctx) error {
 	var user models.UserRegister
-	if err := c.ShouldBindJSON(&user); err != nil {
-		log.Println("Error in ShouldBindJSON", err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": err.Error()})
-		return
+	if err := c.BodyParser(&user); err != nil {
+		log.Println("Error in BodyParser", err)
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	// проверка заполненности имени пользователя
 	if strings.TrimSpace(user.Name) == "" {
-		log.Println("Name is empty")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Name is empty"})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Name is empty",
+		})
 	}
 
-	// проверка заполненности почты
 	if strings.TrimSpace(user.Email) == "" {
-		log.Println("Email is empty")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Email is empty"})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Email is empty",
+		})
 	}
 
-	// проверка заполненности пароля
 	if strings.TrimSpace(user.Password) == "" {
-		log.Println("Password is empty")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Password is empty"})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Password is empty",
+		})
 	}
 
-	// проверяем, есть ли пользователь с указанной почтой или именем
 	exist, err := u.usersService.UserCheck(user.Email, user.Name)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": err})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 	if exist {
-		log.Println("Name or email already exist")
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Name or email already exist"})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Name or email already exist",
+		})
 	}
 
 	userId, err := u.usersService.CreateAdmin(user)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err})
-		return
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"user_id": userId})
+	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
+		"user_id": userId,
+	})
 }
 
-// получение данных пользователя
-func (u *UsersHandler) GetUser(c *gin.Context) {
-	// получаем id из контекста
-	userIDValue, exist := c.Get("UserId")
-	if !exist {
-		c.JSON(http.StatusForbidden, gin.H{"error": "User ID not found"})
-		return
-	}
-
-	// приводим значение к uuid
-	UserId, ok := userIDValue.(uuid.UUID)
-	if !ok {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID type"})
-		return
-	}
-
-	user, err := u.usersService.UserGet(UserId)
+// GetUser - получение данных пользователя
+func (u *UsersHandler) GetUser(c *fiber.Ctx) error {
+	userID, err := getUserIDFromLocals(c)
 	if err != nil {
-		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON((http.StatusOK), gin.H{"user": user})
-}
-
-// получение одного пользователя (для админа)
-func (u *UsersHandler) GetOneUser(c *gin.Context) {
-	// получаем id пользователя из параметров
-	idStr := c.Param("user_id")
-	userID, err := uuid.Parse(idStr)
-	if err != nil {
-		log.Println("Error in parse uuid", err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Error in parse uuid"})
-		return
+		return err
 	}
 
 	user, err := u.usersService.UserGet(userID)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	c.JSON(http.StatusOK, gin.H{"user": user})
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"user": user,
+	})
 }
 
-// получение списка юзеров с фильтром на роль (для админа)
-func (u *UsersHandler) GetAllUsers(c *gin.Context) {
-	// получаем роль из параметров
-	param := c.Query("role")
-	role := models.Role(param)
+// GetOneUser - получение одного пользователя (для админа)
+func (u *UsersHandler) GetOneUser(c *fiber.Ctx) error {
+	idStr := c.Params("user_id")
+	userID, err := uuid.Parse(idStr)
+	if err != nil {
+		log.Println("Error in parse uuid", err)
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Error in parse uuid",
+		})
+	}
+
+	user, err := u.usersService.UserGet(userID)
+	if err != nil {
+		log.Println(err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
+	}
+
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"user": user,
+	})
+}
+
+// GetAllUsers - получение списка юзеров с фильтром на роль
+func (u *UsersHandler) GetAllUsers(c *fiber.Ctx) error {
+	role := models.Role(c.Query("role"))
 
 	users, err := u.usersService.UsersByRoleGet(role)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	c.JSON(http.StatusOK, gin.H{"users": users})
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"users": users,
+	})
 }
 
-// обновление пользователя
-func (u *UsersHandler) UpdateUser(c *gin.Context) {
-	// получаем id из контекста
-	userIDValue, exist := c.Get("UserId")
-	if !exist {
-		c.JSON(http.StatusForbidden, gin.H{"error": "User ID not found"})
-		return
+// UpdateUser - обновление пользователя
+func (u *UsersHandler) UpdateUser(c *fiber.Ctx) error {
+	userID, err := getUserIDFromLocals(c)
+	if err != nil {
+		return err
 	}
 
-	// приводим значение к uuid
-	UserId, ok := userIDValue.(uuid.UUID)
-	if !ok {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID type"})
-		return
+	var updatedUser models.UserUpdate
+	updatedUser.ID = userID
+
+	if err := c.BodyParser(&updatedUser); err != nil {
+		log.Println("Error in BodyParser", err)
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Invalid request body",
+		})
 	}
 
-	var UpdatedUser models.UserUpdate
-
-	// устанавливаем user_id
-	UpdatedUser.ID = UserId
-
-	// получаем обновленного пользователя с фронта
-	if err := c.ShouldBindJSON(&UpdatedUser); err != nil {
-		log.Println("Error in ShouldBindJSON", err)
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
-		return
+	if updatedUser.Name != nil && strings.TrimSpace(*updatedUser.Name) == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "New name is empty",
+		})
 	}
 
-	// если обновляется имя - чтобы было не пустое
-	if UpdatedUser.Name != nil {
-		if strings.TrimSpace(*UpdatedUser.Name) == "" {
-			log.Println("New name is empty")
-			c.JSON((http.StatusBadRequest), gin.H{"error": "New name is empty"})
-			return
-		}
+	if updatedUser.Password != nil && strings.TrimSpace(*updatedUser.Password) == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "New pass is empty",
+		})
 	}
 
-	// если обновляется пароль - чтобы не был пустым
-	if UpdatedUser.Password != nil {
-		if strings.TrimSpace(*UpdatedUser.Password) == "" {
-			log.Println("New pass is empty")
-			c.JSON((http.StatusBadRequest), gin.H{"error": "New pass is empty"})
-			return
-		}
-	}
-
-	// если обновляется почта
-	if UpdatedUser.Email != nil {
-		// проверяем, похожа ли новая почта на почту
+	if updatedUser.Email != nil {
 		pattern := `^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`
-		matched, err := regexp.MatchString(pattern, *UpdatedUser.Email)
-		if err != nil {
-			log.Println("Error in MatchString", err)
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-
-		// если нет - отклоняем
-		if !matched {
-			log.Println("New email not looks like email")
-			c.JSON(http.StatusBadRequest, gin.H{"error": "New email not looks like email"})
-			return
+		matched, err := regexp.MatchString(pattern, *updatedUser.Email)
+		if err != nil || !matched {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"error": "New email not looks like email",
+			})
 		}
 	}
 
-	// проверка уникальности новых почты и имени
-	if UpdatedUser.Email != nil || UpdatedUser.Name != nil {
-		var userNumber, userEmail string
-
-		if UpdatedUser.Name != nil {
-			userNumber = *UpdatedUser.Name
+	if updatedUser.Email != nil || updatedUser.Name != nil {
+		var userName, userEmail string
+		if updatedUser.Name != nil {
+			userName = *updatedUser.Name
+		}
+		if updatedUser.Email != nil {
+			userEmail = *updatedUser.Email
 		}
 
-		if UpdatedUser.Email != nil {
-			userEmail = *UpdatedUser.Email
-		}
-
-		userCheck, err := u.usersService.UserCheck(userNumber, userEmail)
+		userCheck, err := u.usersService.UserCheck(userName, userEmail)
 		if err != nil {
 			log.Println(err)
-			c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-			return
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"error": err.Error(),
+			})
 		}
 
 		if userCheck {
-			log.Println("Name or email already exist")
-			c.JSON((http.StatusUnauthorized), gin.H{"error": "Name or email already exist"})
-			return
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+				"error": "Name or email already exist",
+			})
 		}
 	}
 
-	// обновляем нужные поля
-	err := u.usersService.UserUpdate(
-		UpdatedUser.Name,
-		UpdatedUser.Password,
-		UpdatedUser.Email,
-		UpdatedUser.ID,
-	)
+	err = u.usersService.UserUpdate(updatedUser.Name, updatedUser.Password, updatedUser.Email, updatedUser.ID)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	// получение структуры обновленного пользователя
-	foundUser, err := u.usersService.UserGet(UpdatedUser.ID)
+	foundUser, err := u.usersService.UserGet(updatedUser.ID)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	c.JSON(http.StatusOK, gin.H{"UpdatedUser": foundUser})
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"UpdatedUser": foundUser,
+	})
 }
 
-// обновление роли (для админа)
-func (u *UsersHandler) UpdateRole(c *gin.Context) {
-	// получаем id пользователя из параметров
-	idStr := c.Param("user_id")
+// UpdateRole - обновление роли (для админа)
+func (u *UsersHandler) UpdateRole(c *fiber.Ctx) error {
+	idStr := c.Params("user_id")
 	userID, err := uuid.Parse(idStr)
 	if err != nil {
 		log.Println("Error in parse uuid", err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Error in parse uuid"})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Error in parse uuid",
+		})
 	}
 
-	// получаем роль с фронта
 	var role models.RoleUpdate
-	if err := c.ShouldBindJSON(&role); err != nil {
-		log.Println("Error in ShouldBindJSON", err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": err.Error()})
-		return
+	if err := c.BodyParser(&role); err != nil {
+		log.Println("Error in BodyParser", err)
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
 	roleApi := models.Role(role.Role)
@@ -279,83 +255,89 @@ func (u *UsersHandler) UpdateRole(c *gin.Context) {
 	err = u.usersService.UpdateRole(roleApi, userID)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
 	user, err := u.usersService.UserGet(userID)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	c.JSON(http.StatusOK, gin.H{"user": user})
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"user": user,
+	})
 }
 
-// удаление пользователя
-func (u *UsersHandler) DeleteUser(c *gin.Context) {
-	// получаем id из контекста
-	userIDValue, exist := c.Get("UserId")
-	if !exist {
-		c.JSON(http.StatusForbidden, gin.H{"error": "User ID not found"})
-		return
-	}
-
-	// приводим значение к uuid
-	UserId, ok := userIDValue.(uuid.UUID)
-	if !ok {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID type"})
-		return
-	}
-
-	// находим пользователя по id
-	_, err := u.usersService.UserGet(UserId)
+// DeleteUser - удаление пользователя
+func (u *UsersHandler) DeleteUser(c *fiber.Ctx) error {
+	userID, err := getUserIDFromLocals(c)
 	if err != nil {
-		log.Println(err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": err.Error()})
-		return
+		return err
 	}
 
-	// удаляем пользователя
-	err = u.usersService.UserDelete(UserId)
-	if err != nil {
-		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
-	}
-
-	c.SetCookie("cookie", "1", -1, "/", "", false, false)
-
-	c.JSON(http.StatusOK, gin.H{"message": "delete is complete"})
-}
-
-// удаление пользователя (для админа)
-func (u *UsersHandler) DeleteOneUser(c *gin.Context) {
-	// получаем id пользователя из параметров
-	idStr := c.Param("user_id")
-	userID, err := uuid.Parse(idStr)
-	if err != nil {
-		log.Println("Error in parse uuid", err)
-		c.JSON((http.StatusBadRequest), gin.H{"error": "Error in parse uuid"})
-		return
-	}
-
-	// находим пользователя в БД
 	_, err = u.usersService.UserGet(userID)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	// удаляем пользователя
 	err = u.usersService.UserDelete(userID)
 	if err != nil {
 		log.Println(err)
-		c.JSON((http.StatusInternalServerError), gin.H{"error": err.Error()})
-		return
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "delete is complete"})
+	c.Cookie(&fiber.Cookie{
+		Name:     "cookie",
+		Value:    "1",
+		Path:     "/",
+		MaxAge:   -1,
+		HTTPOnly: false,
+		Secure:   false,
+	})
+
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"message": "delete is complete",
+	})
+}
+
+// DeleteOneUser - удаление пользователя (для админа)
+func (u *UsersHandler) DeleteOneUser(c *fiber.Ctx) error {
+	idStr := c.Params("user_id")
+	userID, err := uuid.Parse(idStr)
+	if err != nil {
+		log.Println("Error in parse uuid", err)
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Error in parse uuid",
+		})
+	}
+
+	_, err = u.usersService.UserGet(userID)
+	if err != nil {
+		log.Println(err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
+	}
+
+	err = u.usersService.UserDelete(userID)
+	if err != nil {
+		log.Println(err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
+	}
+
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"message": "delete is complete",
+	})
 }

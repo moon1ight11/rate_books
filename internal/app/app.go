@@ -14,11 +14,13 @@ import (
 	"rate_books/internal/services/authorsService"
 	"rate_books/internal/services/booksService"
 	"rate_books/internal/services/usersService"
+	"rate_books/pkg/logger"
 )
 
 // Dependencies содержит все зависимости приложения
 type Dependencies struct {
 	Config         *config.Config
+	Logger         logger.Logger
 	DB             *repos.DataBase
 	JWTService     jwt.TokenService
 	UsersRepo      *users.Repo
@@ -42,6 +44,12 @@ func NewApp() (*Dependencies, error) {
 		return nil, fmt.Errorf("failed to load config: %w", err)
 	}
 	deps.Config = cfg
+
+	logger, err := logger.NewLogger(*cfg)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load logger: %w", err)
+	}
+	deps.Logger = logger
 
 	db, err := repos.NewStorage(cfg)
 	if err != nil {
@@ -79,10 +87,10 @@ func (d *Dependencies) initServices() {
 }
 
 func (d *Dependencies) initHandlers() {
-	d.AuthHandler = handlers.NewAuthHandler(d.UsersService, d.JWTService)
-	d.UsersHandler = handlers.NewUsersHandler(d.UsersService, d.JWTService)
-	d.AuthorsHandler = handlers.NewAuthorsHandler(d.AuthorsService, d.JWTService)
-	d.BooksHandler = handlers.NewBooksHandler(d.BooksService, d.JWTService)
+	d.AuthHandler = handlers.NewAuthHandler(d.UsersService, d.JWTService, d.Logger)
+	d.UsersHandler = handlers.NewUsersHandler(d.UsersService, d.JWTService, d.Logger)
+	d.AuthorsHandler = handlers.NewAuthorsHandler(d.AuthorsService, d.JWTService, d.Logger)
+	d.BooksHandler = handlers.NewBooksHandler(d.BooksService, d.JWTService, d.Logger)
 }
 
 func (d *Dependencies) initRouter() {
@@ -91,17 +99,16 @@ func (d *Dependencies) initRouter() {
 		d.UsersHandler,
 		d.BooksHandler,
 		d.AuthorsHandler,
+		d.JWTService,
 	)
-	d.Router.Init(d.JWTService)
+	d.Router.Init()
 }
 
-// Run запускает приложение
 func (d *Dependencies) Run() error {
 	log.Println("Starting application")
 	return d.Router.Run()
 }
 
-// Shutdown корректно завершает работу приложения
 func (d *Dependencies) Shutdown() error {
 	log.Println("Shutting down application")
 

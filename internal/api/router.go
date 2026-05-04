@@ -1,7 +1,8 @@
 package api
 
 import (
-	"github.com/gin-gonic/gin"
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/cors"
 	"rate_books/internal/api/handlers"
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/middlewares"
@@ -12,7 +13,8 @@ type Router struct {
 	usersHandler   *handlers.UsersHandler
 	booksHandler   *handlers.BooksHandler
 	authorsHandler *handlers.AuthorsHandler
-	ginEngine      *gin.Engine
+	jwtService     jwt.TokenService
+	engine         *fiber.App
 }
 
 func NewRouter(
@@ -20,110 +22,109 @@ func NewRouter(
 	usersHandler *handlers.UsersHandler,
 	booksHandler *handlers.BooksHandler,
 	authorsHandler *handlers.AuthorsHandler,
+	jwtService jwt.TokenService,
 ) *Router {
 	return &Router{
 		authHandler:    authHandler,
 		usersHandler:   usersHandler,
 		booksHandler:   booksHandler,
 		authorsHandler: authorsHandler,
-		ginEngine:      gin.Default(),
+		jwtService:     jwtService,
+		engine: fiber.New(fiber.Config{
+			ErrorHandler: func(c *fiber.Ctx, err error) error {
+				code := fiber.StatusInternalServerError
+				if e, ok := err.(*fiber.Error); ok {
+					code = e.Code
+				}
+				return c.Status(code).JSON(fiber.Map{
+					"error": err.Error(),
+				})
+			},
+		}),
 	}
 }
 
 func (r *Router) Run() error {
-	err := r.ginEngine.Run(":8080")
-	if err != nil {
-		return err
-	}
-
-	return nil
+	r.Init()
+	return r.engine.Listen(":8080")
 }
 
-func (r *Router) Init(jwtService jwt.TokenService) {
-	// MIDDLEWARE с корсами
-	r.ginEngine.Use(middlewares.CORS())
+func (r *Router) Shutdown() error {
+	return r.engine.Shutdown()
+}
 
-	// группировка роутов
-	authGroup := r.ginEngine.Group("/api/v1/auth")
-	publicGroup := r.ginEngine.Group("/api/v1/public")
-	basicGroup := r.ginEngine.Group("/api/v1/private/basic")
-	adminGroup := r.ginEngine.Group("/api/v1/private/admin")
+func (r *Router) Init() {
+	// CORS middleware
+	r.engine.Use(cors.New(cors.Config{
+		AllowOrigins:     "http://localhost:3000",
+		AllowCredentials: true,
+		AllowHeaders:     "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, Accept, Origin, Cache-Control, X-Requested-With",
+		AllowMethods:     "POST, OPTIONS, GET, PUT, PATCH, DELETE",
+	}))
 
-	// MIDDLEWARE для общей аутентификации
-	basicGroup.Use(middlewares.Auth(jwtService))
-	adminGroup.Use(middlewares.Auth(jwtService))
+	// Группировка роутов
+	api := r.engine.Group("/api/v1")
+	
+	authGroup := api.Group("/auth")
+	publicGroup := api.Group("/public")
+	basicGroup := api.Group("/private/basic")
+	adminGroup := api.Group("/private/admin")
 
-	// MIDDLEWARE для проверки ролей
+	// Middleware для аутентификации
+	basicGroup.Use(middlewares.Auth(r.jwtService))
+	adminGroup.Use(middlewares.Auth(r.jwtService))
+
+	// Middleware для проверки ролей
 	basicGroup.Use(middlewares.AuthUser())
 	adminGroup.Use(middlewares.AuthAdmin())
 
-	// ПУБЛИЧНЫЕ // --- доступно любым пользователям
-	//// КНИГИ ////
-	// книги с наивысшим средним рейтингом
-	publicGroup.GET("/books/top", r.booksHandler.TopTenBooks)
-	//// АВТОРЫ ////
-	// авторы с наивысшим средним рейтингом
-	publicGroup.GET("/authors/top", r.authorsHandler.TopTenAuthors)
+	// === ПУБЛИЧНЫЕ РОУТЫ ===
+	// Книги с наивысшим средним рейтингом
+	publicGroup.Get("/books/top", r.booksHandler.TopTenBooks)
+	// Авторы с наивысшим средним рейтингом
+	publicGroup.Get("/authors/top", r.authorsHandler.TopTenAuthors)
 
-	// АУТЕНТИФИКАЦИЯ //
-	// регистрация
-	authGroup.POST("/sign-up", r.authHandler.SignUp)
-	// авторизация
-	authGroup.POST("/sign-in", r.authHandler.SignIn)
-	// разлогин
-	authGroup.GET("/sign-out", r.authHandler.SignOut)
+	// === АУТЕНТИФИКАЦИЯ ===
+	// Регистрация
+	authGroup.Post("/sign-up", r.authHandler.SignUp)
+	// Авторизация
+	authGroup.Post("/sign-in", r.authHandler.SignIn)
+	// Разлогин
+	authGroup.Get("/sign-out", r.authHandler.SignOut)
 
-	// БАЗОВЫЙ // --- доступно любым авторизированным пользователям
-	//// ЮЗЕРЫ ////
-	// получение данных пользователя
-	basicGroup.GET("/users", r.usersHandler.GetUser)
-	// обновление пользователя
-	basicGroup.PATCH("/users", r.usersHandler.UpdateUser)
-	// удаление пользователя
-	basicGroup.DELETE("/users", r.usersHandler.DeleteUser)
-	//// КНИГИ ////
-	// создание книги
-	basicGroup.POST("/users/books", r.booksHandler.CreateBook)
-	// получение всех книг пользователя
-	basicGroup.GET("/users/books", r.booksHandler.GetAllUserBooks)
-	// получение одной книги пользователя
-	basicGroup.GET("/users/books/:book_id", r.booksHandler.GetOneBook)
-	// обновление книги
-	basicGroup.PATCH("/users/books/:book_id", r.booksHandler.UpdateBook)
-	// удаление книги
-	basicGroup.DELETE("/users/books/:book_id", r.booksHandler.DeleteBook)
-	//// АВТОРЫ ////
-	// создание автора
-	basicGroup.POST("/users/authors", r.authorsHandler.CreateAuthor)
-	// получение всех авторов в системе
-	basicGroup.GET("/authors", r.authorsHandler.GetAllAuthors)
-	// получение всех авторов пользователя
-	basicGroup.GET("/users/authors", r.authorsHandler.GetAllUserAuthors)
-	// получение одного автора
-	basicGroup.GET("/users/authors/:author_id", r.authorsHandler.GetAuthorById)
-	// обновление автора
-	basicGroup.PATCH("/users/authors/:author_id", r.authorsHandler.UpdateAuthor)
+	// === БАЗОВЫЙ ДОСТУП ===
+	// Юзеры
+	basicGroup.Get("/users", r.usersHandler.GetUser)
+	basicGroup.Patch("/users", r.usersHandler.UpdateUser)
+	basicGroup.Delete("/users", r.usersHandler.DeleteUser)
 
-	// АДМИН // --- доступно только админам
-	//// ЮЗЕРЫ ////
-	// создание админа
-	adminGroup.POST("/users", r.usersHandler.CreateAdmin)
-	// получение всех пользователей с фильтром по роли
-	adminGroup.GET("/users", r.usersHandler.GetAllUsers)
-	// получение одного пользователя
-	adminGroup.GET("/users/:user_id", r.usersHandler.GetOneUser)
-	// изменение роли пользователя
-	adminGroup.PATCH("/users/:user_id", r.usersHandler.UpdateRole)
-	// удаление одного пользователя
-	adminGroup.DELETE("/users/:user_id", r.usersHandler.DeleteOneUser)
-	//// КНИГИ ////
-	// получение всех книг на сайте
-	adminGroup.GET("/books", r.booksHandler.GetAllBooks)
-	// обновление любой книги
-	adminGroup.PATCH("/books", r.booksHandler.UpdateAnyBook)
-	// удаление любой книги
-	adminGroup.DELETE("/books/:book_id", r.booksHandler.DeleteAnyBook)
-	//// АВТОРЫ ////
-	// обновление автора
-	adminGroup.PATCH("/authors/:author_id", r.authorsHandler.UpdateAuthor)
+	// Книги
+	basicGroup.Post("/users/books", r.booksHandler.CreateBook)
+	basicGroup.Get("/users/books", r.booksHandler.GetAllUserBooks)
+	basicGroup.Get("/users/books/:book_id", r.booksHandler.GetOneBook)
+	basicGroup.Patch("/users/books/:book_id", r.booksHandler.UpdateBook)
+	basicGroup.Delete("/users/books/:book_id", r.booksHandler.DeleteBook)
+
+	// Авторы
+	basicGroup.Post("/users/authors", r.authorsHandler.CreateAuthor)
+	basicGroup.Get("/authors", r.authorsHandler.GetAllAuthors)
+	basicGroup.Get("/users/authors", r.authorsHandler.GetAllUserAuthors)
+	basicGroup.Get("/users/authors/:author_id", r.authorsHandler.GetAuthorById)
+	basicGroup.Patch("/users/authors/:author_id", r.authorsHandler.UpdateAuthor)
+
+	// === АДМИН ДОСТУП ===
+	// Юзеры
+	adminGroup.Post("/users", r.usersHandler.CreateAdmin)
+	adminGroup.Get("/users", r.usersHandler.GetAllUsers)
+	adminGroup.Get("/users/:user_id", r.usersHandler.GetOneUser)
+	adminGroup.Patch("/users/:user_id", r.usersHandler.UpdateRole)
+	adminGroup.Delete("/users/:user_id", r.usersHandler.DeleteOneUser)
+
+	// Книги
+	adminGroup.Get("/books", r.booksHandler.GetAllBooks)
+	adminGroup.Patch("/books", r.booksHandler.UpdateAnyBook)
+	adminGroup.Delete("/books/:book_id", r.booksHandler.DeleteAnyBook)
+
+	// Авторы
+	adminGroup.Patch("/authors/:author_id", r.authorsHandler.UpdateAuthor)
 }

@@ -7,6 +7,7 @@ type Config struct {
 	Server      ServerConfig   `mapstructure:"server"`
 	Database    DatabaseConfig `mapstructure:"database"`
 	JWT         JWTConfig      `mapstructure:"jwt"`
+	Logger      LoggerConfig   `mapstructure:"logger"`
 }
 
 type ServerConfig struct {
@@ -26,4 +27,10 @@ type DatabaseConfig struct {
 type JWTConfig struct {
 	Secret     string        `mapstructure:"secret"`
 	Expiration time.Duration `mapstructure:"expiration"`
+}
+
+type LoggerConfig struct {
+	Level    string `mapstructure:"level"`
+	FilePath string `mapstructure:"filepath"`
+	MaxSize  int    `mapstructure:"maxsize"`
 }
