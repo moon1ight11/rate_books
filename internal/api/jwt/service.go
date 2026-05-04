@@ -1,7 +1,6 @@
 package jwt
 
 import (
-	"errors"
 	"fmt"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
@@ -26,22 +25,22 @@ func NewJWTService(secret string, expiration time.Duration) TokenService {
 func (c *Claims) CustomFieldsValidate() error {
 	// проверяем валидность uuid
 	if c.UserId == nil {
-		return fmt.Errorf("user id is empty")
+		return fmt.Errorf("Error in CustomFieldsValidate: user id is empty")
 	}
 
 	// проверяем, что имя пользователя не пустое
 	if c.UserName == "" {
-		return fmt.Errorf("invalid user name")
+		return fmt.Errorf("Error in CustomFieldsValidate: invalid user name")
 	}
 
 	// проверяем валидность почты
 	pattern := `^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`
 	matched, err := regexp.MatchString(pattern, c.UserEmail)
 	if err != nil {
-		return fmt.Errorf("error in matchString: %w", err)
+		return fmt.Errorf("Error in CustomFieldsValidate:: %w", err)
 	}
 	if !matched {
-		return fmt.Errorf("user email not looks like email")
+		return fmt.Errorf("Error in CustomFieldsValidate:user email not looks like email")
 	}
 
 	return nil
@@ -61,7 +60,7 @@ func (j *Service) GenerateToken(userID uuid.UUID, userName string, userEmail str
 
 	// валидация кастомных полей
 	if err := claims.CustomFieldsValidate(); err != nil {
-		return "", err
+		return "", fmt.Errorf("Error in generate token: %w", err)
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -72,7 +71,7 @@ func (j *Service) GenerateToken(userID uuid.UUID, userName string, userEmail str
 func (j *Service) ParseToken(tokenString string, claims *Claims) (*jwt.Token, error) {
 	return jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
 		if token.Method != jwt.SigningMethodHS256 {
-			return nil, errors.New("invalid method")
+			return nil, fmt.Errorf("Error in parse token: invalid token")
 		}
 		return j.secret, nil
 	})

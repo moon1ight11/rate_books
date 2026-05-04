@@ -1,8 +1,10 @@
 package authorsService
 
 import (
-	"github.com/google/uuid"
+	"fmt"
 	"rate_books/internal/api/models"
+
+	"github.com/google/uuid"
 )
 
 // добавление автора в БД
@@ -15,7 +17,7 @@ func (a *AuthorsService) CreateAuthor(author models.AuthorCreate) (uuid.UUID, er
 		author.Description,
 	)
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, fmt.Errorf("Error in CreateAuthor: %w", err)
 	}
 
 	return authorId, nil
@@ -25,7 +27,7 @@ func (a *AuthorsService) CreateAuthor(author models.AuthorCreate) (uuid.UUID, er
 func (a *AuthorsService) GetAuthorByID(authorId uuid.UUID) (models.Author, error) {
 	authorRepo, err := a.authorsRepo.GetAuthorByID(authorId)
 	if err != nil {
-		return models.Author{}, err
+		return models.Author{}, fmt.Errorf("Error in GetAuthorByID: %w", err)
 	}
 
 	var authorApi models.Author
@@ -41,7 +43,7 @@ func (a *AuthorsService) GetAuthorByID(authorId uuid.UUID) (models.Author, error
 func (a *AuthorsService) TenBestAuthors() ([]models.GetTopAuthor, error) {
 	authorsRepo, err := a.authorsRepo.Get10BestAuthors()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("Error in TenBestAuthors: %w", err)
 	}
 
 	var authorsApi []models.GetTopAuthor
@@ -66,7 +68,7 @@ func (a *AuthorsService) TenBestAuthors() ([]models.GetTopAuthor, error) {
 func (a *AuthorsService) GetAllUserAuthors(userId uuid.UUID) ([]models.Author, error) {
 	authorsRepo, err := a.authorsRepo.GetAuthorsByUser(userId)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("Error in GetAllUserAuthors: %w", err)
 	}
 
 	var authorsApi []models.Author
@@ -89,7 +91,7 @@ func (a *AuthorsService) GetAllUserAuthors(userId uuid.UUID) ([]models.Author, e
 func (a *AuthorsService) GetAllAuthors() ([]models.Author, error) {
 	authorsRepo, err := a.authorsRepo.GetAllAuthors()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("Error in GetAllAuthors: %w", err)
 	}
 
 	var authorsApi []models.Author
@@ -113,7 +115,7 @@ func (a *AuthorsService) UpdateAuthor(author models.AuthorUpdate) (models.Author
 	// открываем транзакцию
 	transaction, err := a.authorsRepo.DB.Begin()
 	if err != nil {
-		return models.AuthorCreate{}, err
+		return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 	}
 
 	// отложенно откатываем транзакцию
@@ -123,39 +125,42 @@ func (a *AuthorsService) UpdateAuthor(author models.AuthorUpdate) (models.Author
 	if author.Name != nil {
 		err := a.authorsRepo.UpdateAuthorName(author.Id, *author.Name, transaction)
 		if err != nil {
-			return models.AuthorCreate{}, err
+			return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 		}
 	}
 	if author.Surname != nil {
 		err := a.authorsRepo.UpdateAuthorSurname(author.Id, *author.Surname, transaction)
 		if err != nil {
-			return models.AuthorCreate{}, err
+			return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 		}
 	}
 	if author.YearBorn != nil {
 		err := a.authorsRepo.UpdateAuthorYearBorn(author.Id, *author.YearBorn, transaction)
 		if err != nil {
-			return models.AuthorCreate{}, err
+			return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 		}
 	}
 	if author.Country != nil {
 		err := a.authorsRepo.UpdateAuthorCountry(author.Id, *author.Country, transaction)
 		if err != nil {
-			return models.AuthorCreate{}, err
+			return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 		}
 	}
 	if author.Description != nil {
 		err := a.authorsRepo.UpdateAuthorDescription(author.Id, *author.Description, transaction)
 		if err != nil {
-			return models.AuthorCreate{}, err
+			return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 		}
 	}
 
-	transaction.Commit()
+	err = transaction.Commit()
+	if err != nil {
+		return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
+	}
 
 	updatedAuthorRepo, err := a.authorsRepo.GetAuthorByID(author.Id)
 	if err != nil {
-		return models.AuthorCreate{}, err
+		return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 	}
 
 	var updatedAuthorApi models.AuthorCreate

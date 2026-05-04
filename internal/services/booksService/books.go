@@ -1,6 +1,7 @@
 package booksService
 
 import (
+	"fmt"
 	"rate_books/internal/api/models"
 
 	"github.com/google/uuid"
@@ -11,7 +12,7 @@ func (b *BooksService) CreateBook(book models.BookCreate, userId uuid.UUID) (uui
 	// проверяем, что существует указанный автор
 	_, err := b.authorsService.GetAuthorByID(book.AuthorId)
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, fmt.Errorf("Error in CreateBook: %w", err)
 	}
 
 	// добавляем книгу
@@ -26,7 +27,7 @@ func (b *BooksService) CreateBook(book models.BookCreate, userId uuid.UUID) (uui
 		book.Description,
 	)
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, fmt.Errorf("Error in CreateBook: %w", err)
 	}
 
 	return bookId, nil
@@ -36,7 +37,7 @@ func (b *BooksService) CreateBook(book models.BookCreate, userId uuid.UUID) (uui
 func (b *BooksService) GetOneBook(bookId uuid.UUID, userId uuid.UUID) (models.GetBook, error) {
 	bookRepo, err := b.booksRepo.GetBookById(bookId, userId)
 	if err != nil {
-		return models.GetBook{}, err
+		return models.GetBook{}, fmt.Errorf("Error in GetOneBook: %w", err)
 	}
 
 	var bookApi models.GetBook
@@ -56,7 +57,7 @@ func (b *BooksService) GetOneBook(bookId uuid.UUID, userId uuid.UUID) (models.Ge
 func (b *BooksService) TenBestBooks() ([]models.GetTopBooks, error) {
 	booksRepo, err := b.booksRepo.Get10BestBooks()
 	if err != nil {
-		return []models.GetTopBooks{}, err
+		return []models.GetTopBooks{}, fmt.Errorf("Error in TenBestBooks: %w", err)
 	}
 
 	var booksApi []models.GetTopBooks
@@ -80,7 +81,7 @@ func (b *BooksService) TenBestBooks() ([]models.GetTopBooks, error) {
 func (b *BooksService) GetAllUserBooks(userId uuid.UUID) ([]models.GetBook, error) {
 	booksRepo, err := b.booksRepo.GetBooksByUser(userId)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("Error in GetAllUserBooks: %w", err)
 	}
 
 	var booksApi []models.GetBook
@@ -106,7 +107,7 @@ func (b *BooksService) GetAllUserBooks(userId uuid.UUID) ([]models.GetBook, erro
 func (b *BooksService) GetAllBooks() ([]models.BookForAdmin, error) {
 	booksRepo, err := b.booksRepo.GetAllBooks()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("Error in GetAllBooks: %w", err)
 	}
 
 	var booksApi []models.BookForAdmin
@@ -135,13 +136,13 @@ func (b *BooksService) UpdateBook(book models.UpdateBook, userId uuid.UUID) (mod
 	// находим книгу по id книги и пользователя, если не совпадает - будет ошибка
 	_, err := b.booksRepo.GetBookById(book.Id, book.UserId)
 	if err != nil {
-		return models.GetBook{}, err
+		return models.GetBook{}, fmt.Errorf("Error in UpdateBook: %w", err)
 	}
 
 	// открываем транзакцию
 	transaction, err := b.booksRepo.DB.Begin()
 	if err != nil {
-		return models.GetBook{}, err
+		return models.GetBook{}, fmt.Errorf("Error in UpdateBook: %w", err)
 	}
 
 	// отложенно откатываем транзакцию
@@ -151,51 +152,54 @@ func (b *BooksService) UpdateBook(book models.UpdateBook, userId uuid.UUID) (mod
 	if book.Title != nil {
 		err := b.booksRepo.UpdateBookTitle(book.Id, *book.Title, transaction)
 		if err != nil {
-			return models.GetBook{}, err
+			return models.GetBook{}, fmt.Errorf("Error in UpdateBook: %w", err)
 		}
 	}
 	if book.Genre != nil {
 		err := b.booksRepo.UpdateBookGenre(book.Id, *book.Genre, transaction)
 		if err != nil {
-			return models.GetBook{}, err
+			return models.GetBook{}, fmt.Errorf("Error in UpdateBook: %w", err)
 		}
 	}
 	if book.YearPublic != nil {
 		err := b.booksRepo.UpdateBookYearPublic(book.Id, *book.YearPublic, transaction)
 		if err != nil {
-			return models.GetBook{}, err
+			return models.GetBook{}, fmt.Errorf("Error in UpdateBook: %w", err)
 		}
 	}
 	if book.YearRead != nil {
 		err := b.booksRepo.UpdateBookYearRead(book.Id, *book.YearRead, transaction)
 		if err != nil {
-			return models.GetBook{}, err
+			return models.GetBook{}, fmt.Errorf("Error in UpdateBook: %w", err)
 		}
 	}
 	if book.Grade != nil {
 		err := b.booksRepo.UpdateBookGrade(book.Id, *book.Grade, transaction)
 		if err != nil {
-			return models.GetBook{}, err
+			return models.GetBook{}, fmt.Errorf("Error in UpdateBook: %w", err)
 		}
 	}
 	if book.Description != nil {
 		err := b.booksRepo.UpdateBookDescription(book.Id, *book.Description, transaction)
 		if err != nil {
-			return models.GetBook{}, err
+			return models.GetBook{}, fmt.Errorf("Error in UpdateBook: %w", err)
 		}
 	}
 	if book.AuthorId != nil {
 		err := b.booksRepo.UpdateBookAuthor(book.Id, *book.AuthorId, transaction)
 		if err != nil {
-			return models.GetBook{}, err
+			return models.GetBook{}, fmt.Errorf("Error in UpdateBook: %w", err)
 		}
 	}
 
-	transaction.Commit()
+	err = transaction.Commit()
+	if err != nil {
+		return models.GetBook{}, fmt.Errorf("Error in UpdateBook: %w", err)
+	}
 
 	updatedBookRepo, err := b.booksRepo.GetBookById(book.Id, book.UserId)
 	if err != nil {
-		return models.GetBook{}, err
+		return models.GetBook{}, fmt.Errorf("Error in UpdateBook: %w", err)
 	}
 
 	var UpdatedBookApi models.GetBook
@@ -216,13 +220,13 @@ func (b *BooksService) DeleteBook(bookId uuid.UUID, userId uuid.UUID) error {
 	// находим книгу
 	_, err := b.booksRepo.GetBookById(bookId, userId)
 	if err != nil {
-		return err
+		return fmt.Errorf("Error in DeleteBook: %w", err)
 	}
 
 	// удаляем книгу
 	err = b.booksRepo.DeleteBook(bookId)
 	if err != nil {
-		return err
+		return fmt.Errorf("Error in DeleteBook: %w", err)
 	}
 
 	return nil
@@ -233,7 +237,7 @@ func (b *BooksService) DeleteAnyBook(bookId uuid.UUID) error {
 	// удаляем книгу
 	err := b.booksRepo.DeleteBook(bookId)
 	if err != nil {
-		return err
+		return fmt.Errorf("Error in DeleteAnyBook: %w", err)
 	}
 
 	return nil

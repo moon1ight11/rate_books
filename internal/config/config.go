@@ -14,7 +14,7 @@ func Load() (*Config, error) {
 	setDefaults()
 
 	if err := viper.ReadInConfig(); err != nil {
-		return nil, fmt.Errorf("Warning: Config file not found: %v", err)
+		return nil, fmt.Errorf("config file not found: %v", err)
 	}
 
 	var cfg Config

@@ -1,11 +1,13 @@
 package logger
 
 import (
-	"rate_books/internal/config"
-	"gopkg.in/natefinch/lumberjack.v2"
+	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"rate_books/internal/config"
+
+	"gopkg.in/natefinch/lumberjack.v2"
 )
 
 type appLogger struct {
@@ -31,7 +33,7 @@ func NewLogger(cfg config.Config) (Logger, error) {
 	if cfg.Logger.FilePath != "" {
 		logDir := filepath.Dir(cfg.Logger.FilePath)
 		if err := os.MkdirAll(logDir, 0755); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("error in NewLogger: %w", err)
 		}
 	}
 
