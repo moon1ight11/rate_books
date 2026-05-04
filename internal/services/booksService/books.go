@@ -1,7 +1,6 @@
 package booksService
 
 import (
-	"log"
 	"rate_books/internal/api/models"
 
 	"github.com/google/uuid"
@@ -14,8 +13,6 @@ func (b *BooksService) CreateBook(book models.BookCreate, userId uuid.UUID) (uui
 	if err != nil {
 		return uuid.Nil, err
 	}
-
-	log.Println(book)
 
 	// добавляем книгу
 	bookId, err := b.booksRepo.CreateBook(
@@ -136,7 +133,6 @@ func (b *BooksService) GetAllBooks() ([]models.BookForAdmin, error) {
 // обновление книги
 func (b *BooksService) UpdateBook(book models.UpdateBook, userId uuid.UUID) (models.GetBook, error) {
 	// находим книгу по id книги и пользователя, если не совпадает - будет ошибка
-	log.Println(book.Id, userId)
 	_, err := b.booksRepo.GetBookById(book.Id, book.UserId)
 	if err != nil {
 		return models.GetBook{}, err

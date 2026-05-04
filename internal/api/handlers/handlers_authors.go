@@ -1,8 +1,6 @@
 package handlers
 
 import (
-	"log"
-
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/models"
 	"rate_books/internal/services/authorsService"
@@ -33,19 +31,21 @@ func NewAuthorsHandler(
 func (a *AuthorsHandler) CreateAuthor(c *fiber.Ctx) error {
 	var author models.AuthorCreate
 	if err := c.BodyParser(&author); err != nil {
-		log.Println("Error in BodyParser", err)
+		a.logger.Error("Error in CrateteAuthor", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "bad request",
 		})
 	}
 
 	authorId, err := a.authorsService.CreateAuthor(author)
 	if err != nil {
-		log.Println(err)
+		a.logger.Error("Error in CrateteAuthor", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
+
+	a.logger.Info("Author created", "author", authorId)
 
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"authorId": authorId,
@@ -56,17 +56,17 @@ func (a *AuthorsHandler) GetAuthorById(c *fiber.Ctx) error {
 	idStr := c.Params("author_id")
 	authorId, err := uuid.Parse(idStr)
 	if err != nil {
-		log.Println("Error in parse uuid", err)
+		a.logger.Error("Error in GetAuthorById", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Error in parse uuid",
+			"error": "bad request",
 		})
 	}
 
 	author, err := a.authorsService.GetAuthorByID(authorId)
 	if err != nil {
-		log.Println(err)
+		a.logger.Error("Error in GetAuthorById", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
@@ -78,9 +78,9 @@ func (a *AuthorsHandler) GetAuthorById(c *fiber.Ctx) error {
 func (a *AuthorsHandler) TopTenAuthors(c *fiber.Ctx) error {
 	authors, err := a.authorsService.TenBestAuthors()
 	if err != nil {
-		log.Println(err)
+		a.logger.Error("Error in TopTenAuthors", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
@@ -92,14 +92,17 @@ func (a *AuthorsHandler) TopTenAuthors(c *fiber.Ctx) error {
 func (a *AuthorsHandler) GetAllUserAuthors(c *fiber.Ctx) error {
 	userID, err := getUserIDFromLocals(c)
 	if err != nil {
-		return err
+		a.logger.Error("Error in GetAllUserAuthors", "error", err)
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "unauthorized",
+		})
 	}
 
 	authors, err := a.authorsService.GetAllUserAuthors(userID)
 	if err != nil {
-		log.Println(err)
+		a.logger.Error("Error in GetAllUserAuthors", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
@@ -111,9 +114,9 @@ func (a *AuthorsHandler) GetAllUserAuthors(c *fiber.Ctx) error {
 func (a *AuthorsHandler) GetAllAuthors(c *fiber.Ctx) error {
 	authors, err := a.authorsService.GetAllAuthors()
 	if err != nil {
-		log.Println(err)
+		a.logger.Error("Error in GetAllAuthors", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
@@ -126,17 +129,17 @@ func (a *AuthorsHandler) UpdateAuthor(c *fiber.Ctx) error {
 	idStr := c.Params("author_id")
 	authorId, err := uuid.Parse(idStr)
 	if err != nil {
-		log.Println("Error in parse uuid", err)
+		a.logger.Error("Error in UpdateAuthor", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Error in parse uuid",
+			"error": "bad request",
 		})
 	}
 
 	var author models.AuthorUpdate
 	if err := c.BodyParser(&author); err != nil {
-		log.Println("Error in BodyParser", err)
+		a.logger.Error("Error in UpdateAuthor", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "bad request",
 		})
 	}
 
@@ -144,11 +147,13 @@ func (a *AuthorsHandler) UpdateAuthor(c *fiber.Ctx) error {
 
 	updatedAuthor, err := a.authorsService.UpdateAuthor(author)
 	if err != nil {
-		log.Println(err)
+		a.logger.Error("Error in UpdateAuthor", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
+
+	a.logger.Info("Author updated", "author", authorId)
 
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"updatedAuthor": updatedAuthor,

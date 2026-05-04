@@ -1,20 +1,20 @@
 package middlewares
 
 import (
-	"log"
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/models"
-	
+	"rate_books/pkg/logger"
+
 	"github.com/gofiber/fiber/v2"
 )
 
 // аус - мидлвар для всех
-func Auth(jwtService jwt.TokenService) fiber.Handler {
+func Auth(jwtService jwt.TokenService, logger logger.Logger) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		// получаем куки
 		cookie := c.Cookies("cookie")
 		if cookie == "" {
-			log.Println("Cookie not found")
+			logger.Error("Cookie not found")
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"error": "Cookie not found",
 			})
@@ -24,14 +24,14 @@ func Auth(jwtService jwt.TokenService) fiber.Handler {
 		claims := jwt.Claims{}
 		token, err := jwtService.ParseToken(cookie, &claims)
 		if err != nil {
-			log.Println("Error in parse token", err)
+			logger.Error("Error in parse token", "error", err)
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-				"error": err.Error(),
+				"error": "error in parse token",
 			})
 		}
 
 		if !token.Valid {
-			log.Println("Token not valid")
+			logger.Error("Token not valid")
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"error": "Token not valid",
 			})
@@ -46,18 +46,18 @@ func Auth(jwtService jwt.TokenService) fiber.Handler {
 }
 
 // мидлвар для базового
-func AuthUser() fiber.Handler {
+func AuthUser(logger logger.Logger) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		UserRole, ok := c.Locals("UserRole").(models.Role)
 		if !ok {
-			log.Println("Error in get User role")
+			logger.Error("Error in get User role")
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"error": "User role not found",
 			})
 		}
 
 		if UserRole != models.RoleBasic && UserRole != models.RoleAdmin {
-			log.Println("Access violation: you are not 'User'")
+			logger.Error("Access violation: you are not 'User'")
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"error": "Access violation",
 			})
@@ -68,18 +68,18 @@ func AuthUser() fiber.Handler {
 }
 
 // мидлвар для админа
-func AuthAdmin() fiber.Handler {
+func AuthAdmin(logger logger.Logger) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		UserRole, ok := c.Locals("UserRole").(models.Role)
 		if !ok {
-			log.Println("Error in get User role")
+			logger.Error("Error in get User role")
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"error": "User role not found",
 			})
 		}
 
 		if UserRole != models.RoleAdmin {
-			log.Println("Access violation: you are not 'Admin'")
+			logger.Error("Access violation: you are not 'Admin'")
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"error": "Access violation",
 			})

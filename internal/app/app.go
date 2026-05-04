@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"log"
 	"rate_books/internal/api"
 	"rate_books/internal/api/handlers"
 	"rate_books/internal/api/jwt"
@@ -100,19 +99,19 @@ func (d *Dependencies) initRouter() {
 		d.BooksHandler,
 		d.AuthorsHandler,
 		d.JWTService,
+		d.Logger,
 	)
 	d.Router.Init()
 }
 
 func (d *Dependencies) Run() error {
-	log.Println("Starting application")
+	d.Logger.Info("Starting application")
 	return d.Router.Run()
 }
 
 func (d *Dependencies) Shutdown() error {
-	log.Println("Shutting down application")
+	d.Logger.Info("Shutting down application")
 
-	// Закрываем соединение с БД, если есть такой метод
 	if d.DB != nil {
 		if err := d.DB.DB.Close(); err != nil {
 			return fmt.Errorf("failed to close DB connection: %w", err)

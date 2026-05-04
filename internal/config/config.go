@@ -3,7 +3,6 @@ package config
 import (
 	"fmt"
 	"github.com/spf13/viper"
-	"log"
 )
 
 // загрузка конфигурации
@@ -15,7 +14,7 @@ func Load() (*Config, error) {
 	setDefaults()
 
 	if err := viper.ReadInConfig(); err != nil {
-		log.Printf("Warning: Config file not found: %v", err)
+		return nil, fmt.Errorf("Warning: Config file not found: %v", err)
 	}
 
 	var cfg Config
@@ -29,12 +28,4 @@ func Load() (*Config, error) {
 // дефолтные значения полей конфигурации
 func setDefaults() {
 	viper.SetDefault("environment", "development")
-
-	viper.SetDefault("server.port", 8080)
-	viper.SetDefault("server.host", "localhost")
-
-	viper.SetDefault("database.port", 15432)
-	viper.SetDefault("database.migrationsDir", "./migrations")
-
-	viper.SetDefault("jwt.expiration", "24h")
 }

@@ -1,14 +1,17 @@
 package api
 
 import (
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/cors"
 	"rate_books/internal/api/handlers"
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/middlewares"
+	"rate_books/pkg/logger"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/cors"
 )
 
 type Router struct {
+	logger         logger.Logger
 	authHandler    *handlers.AuthHandler
 	usersHandler   *handlers.UsersHandler
 	booksHandler   *handlers.BooksHandler
@@ -23,6 +26,7 @@ func NewRouter(
 	booksHandler *handlers.BooksHandler,
 	authorsHandler *handlers.AuthorsHandler,
 	jwtService jwt.TokenService,
+	logger logger.Logger,
 ) *Router {
 	return &Router{
 		authHandler:    authHandler,
@@ -30,6 +34,7 @@ func NewRouter(
 		booksHandler:   booksHandler,
 		authorsHandler: authorsHandler,
 		jwtService:     jwtService,
+		logger:         logger,
 		engine: fiber.New(fiber.Config{
 			ErrorHandler: func(c *fiber.Ctx, err error) error {
 				code := fiber.StatusInternalServerError
@@ -64,19 +69,19 @@ func (r *Router) Init() {
 
 	// Группировка роутов
 	api := r.engine.Group("/api/v1")
-	
+
 	authGroup := api.Group("/auth")
 	publicGroup := api.Group("/public")
 	basicGroup := api.Group("/private/basic")
 	adminGroup := api.Group("/private/admin")
 
 	// Middleware для аутентификации
-	basicGroup.Use(middlewares.Auth(r.jwtService))
-	adminGroup.Use(middlewares.Auth(r.jwtService))
+	basicGroup.Use(middlewares.Auth(r.jwtService, r.logger))
+	adminGroup.Use(middlewares.Auth(r.jwtService, r.logger))
 
 	// Middleware для проверки ролей
-	basicGroup.Use(middlewares.AuthUser())
-	adminGroup.Use(middlewares.AuthAdmin())
+	basicGroup.Use(middlewares.AuthUser(r.logger))
+	adminGroup.Use(middlewares.AuthAdmin(r.logger))
 
 	// === ПУБЛИЧНЫЕ РОУТЫ ===
 	// Книги с наивысшим средним рейтингом

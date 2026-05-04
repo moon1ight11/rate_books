@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"log"
 	"strings"
 
 	"rate_books/internal/api/jwt"
@@ -33,26 +32,26 @@ func NewAuthHandler(
 func (u *AuthHandler) SignUp(c *fiber.Ctx) error {
 	var user models.UserRegister
 	if err := c.BodyParser(&user); err != nil {
-		log.Println("Error in BodyParser", err)
+		u.logger.Error("Error in SignUp", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "bad request",
 		})
 	}
 
 	if strings.TrimSpace(user.Name) == "" {
-		log.Println("Name is empty")
+		u.logger.Error("Error in SignUp", "error", "Name is empty")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Name is empty",
 		})
 	}
 	if strings.TrimSpace(user.Email) == "" {
-		log.Println("Email is empty")
+		u.logger.Error("Error in SignUp", "error", "Email is empty")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Email is empty",
 		})
 	}
 	if strings.TrimSpace(user.Password) == "" {
-		log.Println("Password is empty")
+		u.logger.Error("Error in SignUp", "error", "Password is empty")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Password is empty",
 		})
@@ -60,13 +59,13 @@ func (u *AuthHandler) SignUp(c *fiber.Ctx) error {
 
 	exist, err := u.usersService.UserCheck(user.Email, user.Name)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in SignUp", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "bad request",
 		})
 	}
 	if exist {
-		log.Println("Name or email already exist")
+		u.logger.Error("Error in SignUp", "error", "Name or email already exist")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Name or email already exist",
 		})
@@ -74,17 +73,17 @@ func (u *AuthHandler) SignUp(c *fiber.Ctx) error {
 
 	userId, err := u.usersService.UserAdd(user)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in SignUp", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
 	token, err := u.jwtService.GenerateToken(userId, user.Name, user.Email, user.Role)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in SignUp", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
@@ -96,6 +95,8 @@ func (u *AuthHandler) SignUp(c *fiber.Ctx) error {
 		HTTPOnly: true,
 		Secure:   false,
 	})
+
+	u.logger.Info("SignUp successful", "user", user.Email)
 
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"user_id": userId,
@@ -105,20 +106,20 @@ func (u *AuthHandler) SignUp(c *fiber.Ctx) error {
 func (u *AuthHandler) SignIn(c *fiber.Ctx) error {
 	var user models.UserAutorization
 	if err := c.BodyParser(&user); err != nil {
-		log.Println("Error in BodyParser", err)
+		u.logger.Error("Error in SignIn", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "bad request",
 		})
 	}
 
 	if strings.TrimSpace(user.Password) == "" {
-		log.Println("Password is empty")
+		u.logger.Error("Error in SignIn", "error", "Password is empty")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Password is empty",
 		})
 	}
 	if strings.TrimSpace(user.Email) == "" {
-		log.Println("Email is empty")
+		u.logger.Error("Error in SignIn", "error", "Email is empty")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Email is empty",
 		})
@@ -126,17 +127,17 @@ func (u *AuthHandler) SignIn(c *fiber.Ctx) error {
 
 	foundUser, err := u.usersService.UserVerification(user)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in SignIn", "error", err)
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "unauthorized",
 		})
 	}
 
 	token, err := u.jwtService.GenerateToken(foundUser.Id, foundUser.Name, foundUser.Email, foundUser.Role)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in SignIn", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
@@ -148,6 +149,8 @@ func (u *AuthHandler) SignIn(c *fiber.Ctx) error {
 		HTTPOnly: true,
 		Secure:   false,
 	})
+
+	u.logger.Info("SignIn successful", "user", user.Email)
 
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"user_id": foundUser.Id,

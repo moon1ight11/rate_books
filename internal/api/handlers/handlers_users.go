@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"log"
 	"regexp"
 	"strings"
 
@@ -32,29 +31,29 @@ func NewUsersHandler(
 	}
 }
 
-// CreateAdmin - создание админа
 func (u *UsersHandler) CreateAdmin(c *fiber.Ctx) error {
 	var user models.UserRegister
 	if err := c.BodyParser(&user); err != nil {
-		log.Println("Error in BodyParser", err)
+		u.logger.Error("Error in CreateAdmin", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "bad request",
 		})
 	}
 
 	if strings.TrimSpace(user.Name) == "" {
+		u.logger.Error("Error in CreateAdmin", "error", "Name is empty")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Name is empty",
 		})
 	}
-
 	if strings.TrimSpace(user.Email) == "" {
+		u.logger.Error("Error in CreateAdmin", "error", "Email is empty")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Email is empty",
 		})
 	}
-
 	if strings.TrimSpace(user.Password) == "" {
+		u.logger.Error("Error in CreateAdmin", "error", "Password is empty")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Password is empty",
 		})
@@ -62,12 +61,13 @@ func (u *UsersHandler) CreateAdmin(c *fiber.Ctx) error {
 
 	exist, err := u.usersService.UserCheck(user.Email, user.Name)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in CreateAdmin", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "bad request",
 		})
 	}
 	if exist {
+		u.logger.Error("Error in CreateAdmin", "error", "Name or email already exist")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Name or email already exist",
 		})
@@ -75,29 +75,33 @@ func (u *UsersHandler) CreateAdmin(c *fiber.Ctx) error {
 
 	userId, err := u.usersService.CreateAdmin(user)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in CreateAdmin", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
+
+	u.logger.Info("Admin created", "admin", userId)
 
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"user_id": userId,
 	})
 }
 
-// GetUser - получение данных пользователя
 func (u *UsersHandler) GetUser(c *fiber.Ctx) error {
 	userID, err := getUserIDFromLocals(c)
 	if err != nil {
-		return err
+		u.logger.Error("Error in GetUser", "error", err)
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "unauthorized",
+		})
 	}
 
 	user, err := u.usersService.UserGet(userID)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in GetUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
@@ -106,22 +110,21 @@ func (u *UsersHandler) GetUser(c *fiber.Ctx) error {
 	})
 }
 
-// GetOneUser - получение одного пользователя (для админа)
 func (u *UsersHandler) GetOneUser(c *fiber.Ctx) error {
 	idStr := c.Params("user_id")
 	userID, err := uuid.Parse(idStr)
 	if err != nil {
-		log.Println("Error in parse uuid", err)
+		u.logger.Error("Error in GetOneUser", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Error in parse uuid",
+			"error": "bad request",
 		})
 	}
 
 	user, err := u.usersService.UserGet(userID)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in GetOneUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
@@ -130,15 +133,14 @@ func (u *UsersHandler) GetOneUser(c *fiber.Ctx) error {
 	})
 }
 
-// GetAllUsers - получение списка юзеров с фильтром на роль
 func (u *UsersHandler) GetAllUsers(c *fiber.Ctx) error {
 	role := models.Role(c.Query("role"))
 
 	users, err := u.usersService.UsersByRoleGet(role)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in GetAllUsers", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
@@ -147,45 +149,47 @@ func (u *UsersHandler) GetAllUsers(c *fiber.Ctx) error {
 	})
 }
 
-// UpdateUser - обновление пользователя
 func (u *UsersHandler) UpdateUser(c *fiber.Ctx) error {
 	userID, err := getUserIDFromLocals(c)
 	if err != nil {
-		return err
+		u.logger.Error("Error in UpdateUser", "error", err)
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "unauthorized",
+		})
 	}
 
 	var updatedUser models.UserUpdate
 	updatedUser.ID = userID
 
 	if err := c.BodyParser(&updatedUser); err != nil {
-		log.Println("Error in BodyParser", err)
+		u.logger.Error("Error in UpdateUser", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid request body",
+			"error": "bad request",
 		})
 	}
 
 	if updatedUser.Name != nil && strings.TrimSpace(*updatedUser.Name) == "" {
+		u.logger.Error("Error in UpdateUser", "error", "New name is empty")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "New name is empty",
 		})
 	}
-
 	if updatedUser.Password != nil && strings.TrimSpace(*updatedUser.Password) == "" {
+		u.logger.Error("Error in UpdateUser", "error", "New pass is empty")
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "New pass is empty",
 		})
 	}
-
 	if updatedUser.Email != nil {
 		pattern := `^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`
 		matched, err := regexp.MatchString(pattern, *updatedUser.Email)
 		if err != nil || !matched {
+			u.logger.Error("Error in UpdateUser", "error", "New email not looks like email")
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 				"error": "New email not looks like email",
 			})
 		}
 	}
-
 	if updatedUser.Email != nil || updatedUser.Name != nil {
 		var userName, userEmail string
 		if updatedUser.Name != nil {
@@ -197,13 +201,13 @@ func (u *UsersHandler) UpdateUser(c *fiber.Ctx) error {
 
 		userCheck, err := u.usersService.UserCheck(userName, userEmail)
 		if err != nil {
-			log.Println(err)
+			u.logger.Error("Error in UpdateUser", "error", err)
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-				"error": err.Error(),
+				"error": "internal error",
 			})
 		}
-
 		if userCheck {
+			u.logger.Error("Error in UpdateUser", "error", "Name or email already exist")
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"error": "Name or email already exist",
 			})
@@ -212,41 +216,42 @@ func (u *UsersHandler) UpdateUser(c *fiber.Ctx) error {
 
 	err = u.usersService.UserUpdate(updatedUser.Name, updatedUser.Password, updatedUser.Email, updatedUser.ID)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in UpdateUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
 	foundUser, err := u.usersService.UserGet(updatedUser.ID)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in UpdateUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
+
+	u.logger.Info("User updated", "user", foundUser.Id)
 
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"UpdatedUser": foundUser,
 	})
 }
 
-// UpdateRole - обновление роли (для админа)
 func (u *UsersHandler) UpdateRole(c *fiber.Ctx) error {
 	idStr := c.Params("user_id")
 	userID, err := uuid.Parse(idStr)
 	if err != nil {
-		log.Println("Error in parse uuid", err)
+		u.logger.Error("Error in UpdateRole", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Error in parse uuid",
+			"error": "bad request",
 		})
 	}
 
 	var role models.RoleUpdate
 	if err := c.BodyParser(&role); err != nil {
-		log.Println("Error in BodyParser", err)
+		u.logger.Error("Error in UpdateRole", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "bad request",
 		})
 	}
 
@@ -254,45 +259,49 @@ func (u *UsersHandler) UpdateRole(c *fiber.Ctx) error {
 
 	err = u.usersService.UpdateRole(roleApi, userID)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in UpdateRole", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
 	user, err := u.usersService.UserGet(userID)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in UpdateRole", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
+
+	u.logger.Info("User updated", "user", user.Id)
 
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"user": user,
 	})
 }
 
-// DeleteUser - удаление пользователя
 func (u *UsersHandler) DeleteUser(c *fiber.Ctx) error {
 	userID, err := getUserIDFromLocals(c)
 	if err != nil {
-		return err
+		u.logger.Error("Error in DeleteUser", "error", err)
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "unauthorized",
+		})
 	}
 
 	_, err = u.usersService.UserGet(userID)
 	if err != nil {
-		log.Println(err)
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
+		u.logger.Error("Error in DeleteUser", "error", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "internal error",
 		})
 	}
 
 	err = u.usersService.UserDelete(userID)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in DeleteUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
@@ -305,37 +314,40 @@ func (u *UsersHandler) DeleteUser(c *fiber.Ctx) error {
 		Secure:   false,
 	})
 
+	u.logger.Info("User deleted", "user", userID)
+
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"message": "delete is complete",
 	})
 }
 
-// DeleteOneUser - удаление пользователя (для админа)
 func (u *UsersHandler) DeleteOneUser(c *fiber.Ctx) error {
 	idStr := c.Params("user_id")
 	userID, err := uuid.Parse(idStr)
 	if err != nil {
-		log.Println("Error in parse uuid", err)
+		u.logger.Error("Error in DeleteOneUser", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Error in parse uuid",
+			"error": "bad request",
 		})
 	}
 
 	_, err = u.usersService.UserGet(userID)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in DeleteOneUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
 
 	err = u.usersService.UserDelete(userID)
 	if err != nil {
-		log.Println(err)
+		u.logger.Error("Error in DeleteOneUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "internal error",
 		})
 	}
+
+	u.logger.Info("User deleted", "user", userID)
 
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
 		"message": "delete is complete",
