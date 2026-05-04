@@ -170,3 +170,40 @@ func (db *Repo) GetAllBooks() ([]models.Book, error) {
 	}
 	return books, nil
 }
+
+// получение одной книги по id (ADMIN)
+func (db *Repo) GetBookByBookId(bookID uuid.UUID) (GetBookRepo, error) {
+	query := `
+				SELECT
+					b.id,
+    				b.title,
+    				CONCAT(a.name, ' ', a.surname) AS author_name,
+					b.genre,
+    				b.year_public,
+					b.year_read,
+					b.grade,
+					b.description
+				FROM 
+    				rate_books.books b
+				JOIN 
+    				rate_books.authors a ON b.author_id = a.id
+				WHERE 
+    				b.id = $1
+			`
+	var book GetBookRepo
+	err := db.DataBase.DB.QueryRow(query, bookID).Scan(
+		&book.ID,
+		&book.Title,
+		&book.AuthorName,
+		&book.Genre,
+		&book.YearPublic,
+		&book.YearRead,
+		&book.Grade,
+		&book.Description,
+	)
+	if err != nil {
+		return GetBookRepo{}, fmt.Errorf("error in GetBookByBookId query: %w", err)
+	}
+
+	return book, nil
+}

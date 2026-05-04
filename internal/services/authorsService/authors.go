@@ -76,6 +76,7 @@ func (a *AuthorsService) GetAllUserAuthors(userId uuid.UUID) ([]models.Author, e
 	for i := range authorsRepo {
 		var authorApi models.Author
 
+		authorApi.Id = authorsRepo[i].ID
 		authorApi.Name = authorsRepo[i].Name
 		authorApi.Surname = authorsRepo[i].Surname
 		authorApi.Country = authorsRepo[i].Country
@@ -99,6 +100,7 @@ func (a *AuthorsService) GetAllAuthors() ([]models.Author, error) {
 	for i := range authorsRepo {
 		var authorApi models.Author
 
+		authorApi.Id = authorsRepo[i].ID
 		authorApi.Name = authorsRepo[i].Name
 		authorApi.Surname = authorsRepo[i].Surname
 		authorApi.Country = authorsRepo[i].Country

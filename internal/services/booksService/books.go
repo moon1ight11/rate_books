@@ -242,3 +242,87 @@ func (b *BooksService) DeleteAnyBook(bookId uuid.UUID) error {
 
 	return nil
 }
+
+// обновление книги
+func (b *BooksService) UpdateAnyBook(book models.UpdateBook) (models.GetBook, error) {
+	// находим книгу по id книги и пользователя, если не совпадает - будет ошибка
+	_, err := b.booksRepo.GetBookByBookId(book.Id)
+	if err != nil {
+		return models.GetBook{}, fmt.Errorf("Error in UpdateAnyBook: %w", err)
+	}
+
+	// открываем транзакцию
+	transaction, err := b.booksRepo.DB.Begin()
+	if err != nil {
+		return models.GetBook{}, fmt.Errorf("Error in UpdateAnyBook: %w", err)
+	}
+
+	// отложенно откатываем транзакцию
+	defer transaction.Rollback()
+
+	// обновляем поля, которые пришли ненулевыми
+	if book.Title != nil {
+		err := b.booksRepo.UpdateBookTitle(book.Id, *book.Title, transaction)
+		if err != nil {
+			return models.GetBook{}, fmt.Errorf("Error in UpdateAnyBook: %w", err)
+		}
+	}
+	if book.Genre != nil {
+		err := b.booksRepo.UpdateBookGenre(book.Id, *book.Genre, transaction)
+		if err != nil {
+			return models.GetBook{}, fmt.Errorf("Error in UpdateAnyBook: %w", err)
+		}
+	}
+	if book.YearPublic != nil {
+		err := b.booksRepo.UpdateBookYearPublic(book.Id, *book.YearPublic, transaction)
+		if err != nil {
+			return models.GetBook{}, fmt.Errorf("Error in UpdateAnyBook: %w", err)
+		}
+	}
+	if book.YearRead != nil {
+		err := b.booksRepo.UpdateBookYearRead(book.Id, *book.YearRead, transaction)
+		if err != nil {
+			return models.GetBook{}, fmt.Errorf("Error in UpdateAnyBook: %w", err)
+		}
+	}
+	if book.Grade != nil {
+		err := b.booksRepo.UpdateBookGrade(book.Id, *book.Grade, transaction)
+		if err != nil {
+			return models.GetBook{}, fmt.Errorf("Error in UpdateAnyBook: %w", err)
+		}
+	}
+	if book.Description != nil {
+		err := b.booksRepo.UpdateBookDescription(book.Id, *book.Description, transaction)
+		if err != nil {
+			return models.GetBook{}, fmt.Errorf("Error in UpdateAnyBook: %w", err)
+		}
+	}
+	if book.AuthorId != nil {
+		err := b.booksRepo.UpdateBookAuthor(book.Id, *book.AuthorId, transaction)
+		if err != nil {
+			return models.GetBook{}, fmt.Errorf("Error in UpdateAnyBook: %w", err)
+		}
+	}
+
+	err = transaction.Commit()
+	if err != nil {
+		return models.GetBook{}, fmt.Errorf("Error in UpdateAnyBook: %w", err)
+	}
+
+	updatedBookRepo, err := b.booksRepo.GetBookByBookId(book.Id)
+	if err != nil {
+		return models.GetBook{}, fmt.Errorf("Error in UpdateAnyBook: %w", err)
+	}
+
+	var UpdatedBookApi models.GetBook
+	UpdatedBookApi.Id = updatedBookRepo.ID
+	UpdatedBookApi.Title = updatedBookRepo.Title
+	UpdatedBookApi.AuthorName = updatedBookRepo.AuthorName
+	UpdatedBookApi.YearPublic = updatedBookRepo.YearPublic
+	UpdatedBookApi.YearRead = updatedBookRepo.YearRead
+	UpdatedBookApi.Genre = updatedBookRepo.Genre
+	UpdatedBookApi.Description = updatedBookRepo.Description
+	UpdatedBookApi.Grade = updatedBookRepo.Grade
+
+	return UpdatedBookApi, nil
+}

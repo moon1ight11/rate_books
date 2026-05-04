@@ -642,27 +642,6 @@ paths:
                 properties:
                   author:
                     $ref: '#/components/schemas/Author'
-    patch:
-      tags:
-        - Authors
-      summary: Обновить информацию об авторе
-      security:
-        - cookieAuth: []
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AuthorUpdate'
-      responses:
-        '200':
-          description: Автор обновлен
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  updatedAuthor:
-                    $ref: '#/components/schemas/Author'
 
   /private/admin/users:
     post:

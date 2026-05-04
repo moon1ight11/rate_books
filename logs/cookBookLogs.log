@@ -1,0 +1,102 @@
+time=2026-05-04T19:54:31.170+07:00 level=INFO msg="Failed to initialize application: failed to connect to DB: Error in NewStorage: read tcp 127.0.0.1:57530->127.0.0.1:15432: read: connection reset by peer"
+time=2026-05-04T19:54:42.601+07:00 level=INFO msg="Failed to initialize application: failed to upping migrations: Error in UpMigrations: ./internal/storage/migrations directory does not exist"
+time=2026-05-04T19:54:44.208+07:00 level=INFO msg="Failed to initialize application: failed to upping migrations: Error in UpMigrations: ./internal/storage/migrations directory does not exist"
+time=2026-05-04T19:54:55.531+07:00 level=INFO msg="OK   00001_create_tables.sql (288.79ms)"
+time=2026-05-04T19:54:55.558+07:00 level=INFO msg="OK   00002_create_null_admin.sql (16.62ms)"
+time=2026-05-04T19:54:55.559+07:00 level=INFO msg="goose: successfully migrated database to version: 2"
+time=2026-05-04T19:54:55.560+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Starting application"
+time=2026-05-04T20:00:12.438+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="SignUp successful" user=user@test.com
+time=2026-05-04T20:00:57.898+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="SignIn successful" user=user@test.com
+time=2026-05-04T20:01:59.374+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in CreateBook" error="Error in CreateBook: Error in GetAuthorByID: error in GetAuthorByID query: sql: no rows in result set"
+time=2026-05-04T20:09:33.778+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Author created" author=596a30df-621a-4e8f-a9b7-63b6f9809ddf
+time=2026-05-04T20:09:42.848+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Book created" book=1c5204e4-1f1c-490d-838a-7349d024a637
+time=2026-05-04T20:13:13.746+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="User updated" user=50207e06-a3ad-4778-988b-9a80cd7618b0
+time=2026-05-04T20:15:54.895+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in SignIn" error="Error in UserVerification: passwords not match"
+time=2026-05-04T20:16:26.645+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in SignIn" error="Error in UserVerification: passwords not match"
+time=2026-05-04T20:18:28.381+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="SignUp successful" user=user2@test.com
+time=2026-05-04T20:18:44.066+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="SignIn successful" user=fedorchervak@gmail.com
+time=2026-05-04T20:19:40.022+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in CreateAdmin" error="failed to unmarshal: EOF"
+time=2026-05-04T21:42:53.968+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in CreateAdmin" error="failed to unmarshal: EOF"
+time=2026-05-04T21:43:42.960+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in CreateAdmin" error="failed to unmarshal: EOF"
+time=2026-05-04T21:44:58.489+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in CreateAdmin" error="failed to unmarshal: EOF"
+time=2026-05-04T22:13:53.962+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in CreateAdmin" error="failed to unmarshal: EOF"
+time=2026-05-04T22:16:30.614+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Admin created" admin=fd3f4698-878f-46df-ade9-15f58ad10023
+time=2026-05-04T22:17:12.200+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="SignIn successful" user=user2@test.com
+time=2026-05-04T22:17:29.106+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="User deleted" user=0617d8d5-c54e-4a5d-bfe6-3706894f6947
+time=2026-05-04T22:18:04.689+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="SignUp successful" user=user2@test.com
+time=2026-05-04T22:18:52.327+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Access violation: you are not 'User'"
+time=2026-05-04T22:19:06.027+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in SignUp" error="Name or email already exist"
+time=2026-05-04T22:19:13.200+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="SignIn successful" user=user2@test.com
+time=2026-05-04T22:19:16.434+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in GetOneBook" error="Error in GetOneBook: error in GetBookById query: sql: no rows in result set"
+time=2026-05-04T22:21:08.789+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Book created" book=9e476b9d-95bd-4087-94d4-eca1c8cfe7d4
+time=2026-05-04T22:22:38.641+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Book updated" book=9e476b9d-95bd-4087-94d4-eca1c8cfe7d4
+time=2026-05-04T22:23:36.252+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Book deleted" book=9e476b9d-95bd-4087-94d4-eca1c8cfe7d4
+time=2026-05-04T22:26:02.970+07:00 level=INFO msg="Received shutdown signal"
+time=2026-05-04T22:26:02.971+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Shutting down application"
+time=2026-05-04T22:26:02.973+07:00 level=INFO msg="Application stopped"
+time=2026-05-04T22:26:06.922+07:00 level=INFO msg="goose: no migrations to run. current version: 2"
+time=2026-05-04T22:26:06.927+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Starting application"
+time=2026-05-04T22:26:34.650+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Book created" book=f14111cf-86e4-41c5-a082-75d2e9ceb226
+time=2026-05-04T22:26:51.212+07:00 level=INFO msg="Received shutdown signal"
+time=2026-05-04T22:26:51.213+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Shutting down application"
+time=2026-05-04T22:26:51.214+07:00 level=INFO msg="Application stopped"
+time=2026-05-04T22:26:54.049+07:00 level=INFO msg="goose: no migrations to run. current version: 2"
+time=2026-05-04T22:26:54.058+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Starting application"
+time=2026-05-04T22:28:38.981+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Author updated" author=596a30df-621a-4e8f-a9b7-63b6f9809ddf
+time=2026-05-04T22:30:31.823+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="SignIn successful" user=user2@test.com
+time=2026-05-04T22:30:51.338+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Access violation: you are not 'Admin'"
+time=2026-05-04T22:30:59.617+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="SignIn successful" user=user2@test.com
+time=2026-05-04T22:31:03.856+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Access violation: you are not 'Admin'"
+time=2026-05-04T22:31:33.045+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in SignIn" error="Error in UserVerification: passwords not match"
+time=2026-05-04T22:31:49.817+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="SignIn successful" user=admin@test.com
+time=2026-05-04T22:32:35.737+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in GetAllUsers" error="Error in UsersByRoleGet: error in GetUsersByRole query: pq: invalid input value for enum rate_books.roles: \"\""
+time=2026-05-04T22:32:45.227+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in GetAllUsers" error="Error in UsersByRoleGet: error in GetUsersByRole query: pq: invalid input value for enum rate_books.roles: \"\""
+time=2026-05-04T22:34:56.166+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in UpdateRole" error="Error in UpdateRole: role already set"
+time=2026-05-04T22:35:04.068+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="User updated" user=fd3f4698-878f-46df-ade9-15f58ad10023
+time=2026-05-04T22:35:49.319+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="User deleted" user=fd3f4698-878f-46df-ade9-15f58ad10023
+time=2026-05-04T22:37:11.768+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in UpdateAnyBook" error="Error in UpdateBook: error in GetBookById query: sql: no rows in result set"
+time=2026-05-04T22:37:31.008+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in UpdateAnyBook" error="Error in UpdateBook: error in GetBookById query: sql: no rows in result set"
+time=2026-05-04T22:40:51.982+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Book deleted" book=f14111cf-86e4-41c5-a082-75d2e9ceb226
+time=2026-05-04T22:42:12.924+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in UpdateAnyBook" error="Error in UpdateBook: error in GetBookById query: sql: no rows in result set"
+time=2026-05-04T22:43:40.067+07:00 level=INFO msg="Received shutdown signal"
+time=2026-05-04T22:43:40.068+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Shutting down application"
+time=2026-05-04T22:43:40.070+07:00 level=INFO msg="Application stopped"
+time=2026-05-04T22:43:43.788+07:00 level=INFO msg="goose: no migrations to run. current version: 2"
+time=2026-05-04T22:43:43.796+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Starting application"
+time=2026-05-04T22:43:48.385+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in UpdateAnyBook" error="Error in UpdateBook: error in GetBookById query: sql: no rows in result set"
+time=2026-05-04T22:44:33.128+07:00 level=INFO msg="Received shutdown signal"
+time=2026-05-04T22:44:33.128+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Shutting down application"
+time=2026-05-04T22:44:33.129+07:00 level=INFO msg="Application stopped"
+time=2026-05-04T22:44:36.989+07:00 level=INFO msg="goose: no migrations to run. current version: 2"
+time=2026-05-04T22:44:36.992+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Starting application"
+time=2026-05-04T22:44:40.635+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in UpdateAnyBook" error="Error in UpdateBook: error in GetBookById query: sql: no rows in result set"
+time=2026-05-04T22:45:19.471+07:00 level=INFO msg="Received shutdown signal"
+time=2026-05-04T22:45:19.473+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Shutting down application"
+time=2026-05-04T22:45:19.480+07:00 level=INFO msg="Application stopped"
+time=2026-05-04T22:45:46.825+07:00 level=INFO msg="goose: no migrations to run. current version: 2"
+time=2026-05-04T22:45:46.830+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Starting application"
+time=2026-05-04T22:45:48.880+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in UpdateAnyBook" error="Error in UpdateAnyBook: error in GetBookById query: sql: no rows in result set"
+time=2026-05-04T22:46:50.365+07:00 level=INFO msg="Received shutdown signal"
+time=2026-05-04T22:46:50.366+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Shutting down application"
+time=2026-05-04T22:46:50.367+07:00 level=INFO msg="Application stopped"
+time=2026-05-04T22:46:53.102+07:00 level=INFO msg="goose: no migrations to run. current version: 2"
+time=2026-05-04T22:46:53.107+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Starting application"
+time=2026-05-04T22:46:58.181+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in UpdateAnyBook" error="Error in UpdateAnyBook: error in GetBookById query: sql: no rows in result set"
+time=2026-05-04T22:47:34.113+07:00 level=INFO msg="Received shutdown signal"
+time=2026-05-04T22:47:34.114+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Shutting down application"
+time=2026-05-04T22:47:34.115+07:00 level=INFO msg="Application stopped"
+time=2026-05-04T22:47:37.384+07:00 level=INFO msg="goose: no migrations to run. current version: 2"
+time=2026-05-04T22:47:37.388+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Starting application"
+time=2026-05-04T22:47:44.775+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Book updated" book=1c5204e4-1f1c-490d-838a-7349d024a637
+time=2026-05-04T22:48:05.706+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in GetUser" error="Error in UserGet: error in GetUserById query: sql: no rows in result set"
+time=2026-05-04T22:48:16.359+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in SignIn" error="Error in UserVerification: No users with this email"
+time=2026-05-04T22:48:32.964+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="SignIn successful" user=fedorchervak@gmail.com
+time=2026-05-04T22:48:50.719+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in SignIn" error="Error in UserVerification: passwords not match"
+time=2026-05-04T22:48:57.495+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Error in SignUp" error="Name or email already exist"
+time=2026-05-04T22:49:02.935+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="SignUp successful" user=user4@test.com
+time=2026-05-04T22:49:13.990+07:00 level=ERROR source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:16 msg="Access violation: you are not 'Admin'"
+time=2026-05-04T22:49:32.134+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="SignIn successful" user=fedorchervak@gmail.com
+time=2026-05-04T22:50:17.660+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Author updated" author=596a30df-621a-4e8f-a9b7-63b6f9809ddf
+time=2026-05-04T22:52:49.139+07:00 level=INFO msg="Received shutdown signal"
+time=2026-05-04T22:52:49.140+07:00 level=INFO source=/mnt/c/GoWorkspace/ratebooks/pkg/logger/services.go:8 msg="Shutting down application"
+time=2026-05-04T22:52:49.141+07:00 level=INFO msg="Application stopped"

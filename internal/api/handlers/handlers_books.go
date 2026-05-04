@@ -208,7 +208,7 @@ func (b *BooksHandler) UpdateAnyBook(c *fiber.Ctx) error {
 		})
 	}
 
-	book, err := b.booksService.UpdateBook(updatedBook, updatedBook.UserId)
+	book, err := b.booksService.UpdateAnyBook(updatedBook)
 	if err != nil {
 		b.logger.Error("Error in UpdateAnyBook", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{

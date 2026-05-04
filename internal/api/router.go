@@ -120,7 +120,6 @@ func (r *Router) Init() {
 	basicGroup.Get("/authors", r.authorsHandler.GetAllAuthors)
 	basicGroup.Get("/users/authors", r.authorsHandler.GetAllUserAuthors)
 	basicGroup.Get("/users/authors/:author_id", r.authorsHandler.GetAuthorById)
-	basicGroup.Patch("/users/authors/:author_id", r.authorsHandler.UpdateAuthor)
 
 	// ... // ... АДМИНСКИЕ РУЧКИ // ... // ...
 	// Юзеры
