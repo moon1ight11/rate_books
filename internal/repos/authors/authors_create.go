@@ -20,7 +20,7 @@ func (db *Repo) CreateAuthor(
 				VALUES ($1, $2, $3, $4, $5)
 				RETURNING id
 			`
-	err := db.DB.QueryRow(
+	err := db.DataBase.DB.QueryRow(
 		query,
 		surname,
 		name,

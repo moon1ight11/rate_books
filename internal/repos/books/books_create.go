@@ -24,7 +24,7 @@ func (db *Repo) CreateBook(
 				RETURNING id
 			`
 
-	err := db.DB.QueryRow(
+	err := db.DataBase.DB.QueryRow(
 		query,
 		title,
 		authorID,

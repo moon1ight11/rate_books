@@ -6,13 +6,13 @@ import (
 	"rate_books/internal/api/handlers"
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/config"
+	"rate_books/internal/repos"
+	"rate_books/internal/repos/authors"
+	"rate_books/internal/repos/books"
+	"rate_books/internal/repos/users"
 	"rate_books/internal/services/authorsService"
 	"rate_books/internal/services/booksService"
 	"rate_books/internal/services/usersService"
-	"rate_books/internal/storage"
-	"rate_books/internal/storage/repos/authors"
-	"rate_books/internal/storage/repos/books"
-	"rate_books/internal/storage/repos/users"
 )
 
 func main() {
@@ -23,7 +23,7 @@ func main() {
 	}
 
 	// соединение с БД
-	db, err := storage.NewStorage(cfg)
+	db, err := repos.NewStorage(cfg)
 	if err != nil {
 		log.Fatal("Failed to connect DB")
 	}

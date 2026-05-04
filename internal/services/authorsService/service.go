@@ -1,6 +1,6 @@
 package authorsService
 
-import "rate_books/internal/storage/repos/authors"
+import "rate_books/internal/repos/authors"
 
 type AuthorsService struct {
 	authorsRepo *authors.Repo

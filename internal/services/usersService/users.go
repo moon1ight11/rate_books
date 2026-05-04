@@ -125,7 +125,7 @@ func (u *UsersService) UserUpdate(
 	ID uuid.UUID,
 ) error {
 	// открываем транзакцию
-	transaction, err := u.usersRepo.DB.Begin()
+	transaction, err := u.usersRepo.DataBase.DB.Begin()
 	if err != nil {
 		return err
 	}

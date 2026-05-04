@@ -3,7 +3,7 @@ package books
 import (
 	"fmt"
 	"github.com/google/uuid"
-	"rate_books/internal/storage/repos/models"
+	"rate_books/internal/repos/models"
 )
 
 // получение одной книги по id
@@ -26,7 +26,7 @@ func (db *Repo) GetBookById(bookID uuid.UUID, userId uuid.UUID) (GetBookRepo, er
     				b.id = $1 AND b.user_id = $2
 			`
 	var book GetBookRepo
-	err := db.DB.QueryRow(query, bookID, userId).Scan(
+	err := db.DataBase.DB.QueryRow(query, bookID, userId).Scan(
 		&book.ID,
 		&book.Title,
 		&book.AuthorName,
@@ -66,7 +66,7 @@ func (db *Repo) Get10BestBooks() ([]GetTopBook, error) {
 				LIMIT 10;
 			`
 	var books []GetTopBook
-	rows, err := db.DB.Query(query)
+	rows, err := db.DataBase.DB.Query(query)
 	if err != nil {
 		return nil, fmt.Errorf("error in Get10BestBooks query: %w", err)
 	}
@@ -109,7 +109,7 @@ func (db *Repo) GetBooksByUser(userID uuid.UUID) ([]GetBookRepo, error) {
     				b.user_id = $1
 			`
 	var books []GetBookRepo
-	rows, err := db.DB.Query(query, userID)
+	rows, err := db.DataBase.DB.Query(query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("error in GetBooksByUser query: %w", err)
 	}
@@ -142,7 +142,7 @@ func (db *Repo) GetAllBooks() ([]models.Book, error) {
 				FROM rate_books.books
 			`
 	var books []models.Book
-	rows, err := db.DB.Query(query)
+	rows, err := db.DataBase.DB.Query(query)
 	if err != nil {
 		return nil, fmt.Errorf("error in GetAllBooks query: %w", err)
 	}

@@ -1,6 +1,6 @@
 package usersService
 
-import "rate_books/internal/storage/repos/users"
+import "rate_books/internal/repos/users"
 
 type UsersService struct {
 	usersRepo *users.Repo
