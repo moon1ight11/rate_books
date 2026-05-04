@@ -1,0 +1,876 @@
+openapi: 3.0.0
+info:
+  title: Rate Books API spec
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080/api
+    description: RateBooks server
+
+tags:
+  - name: Auth
+    description: Аутентификация и авторизация
+  - name: Users
+    description: Управление пользователями
+  - name: Books
+    description: Управление книгами
+  - name: Authors
+    description: Управление авторами
+
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: cookie
+
+  schemas:
+    UserRegister:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          example: "John Doe"
+        email:
+          type: string
+          format: email
+          example: "john@example.com"
+        password:
+          type: string
+          format: password
+          minLength: 6
+          example: "securePass123"
+        role:
+          type: string
+          enum: [Basic, Admin]
+          default: Basic
+
+    UserAuthorization:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: "john@example.com"
+        password:
+          type: string
+          format: password
+          example: "securePass123"
+
+    UserGet:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [Basic, Admin]
+
+    UserUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "New Name"
+        password:
+          type: string
+          example: "newPassword123"
+        email:
+          type: string
+          format: email
+          example: "newemail@example.com"
+
+    RoleUpdate:
+      type: object
+      required:
+        - role
+      properties:
+        role:
+          type: string
+          enum: [Basic, Admin]
+          example: "Admin"
+
+    BookCreate:
+      type: object
+      required:
+        - title
+        - author_id
+        - genre
+        - year_public
+        - year_read
+        - grade
+        - description
+      properties:
+        title:
+          type: string
+          example: "Война и мир"
+        author_id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        genre:
+          type: string
+          example: "Роман"
+        year_public:
+          type: integer
+          example: 1869
+        year_read:
+          type: integer
+          example: 2023
+        grade:
+          type: integer
+          minimum: 1
+          maximum: 10
+          example: 9
+        description:
+          type: string
+          example: "Великий роман-эпопея"
+
+    GetBook:
+      type: object
+      properties:
+        book_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        author_name:
+          type: string
+        genre:
+          type: string
+        year_public:
+          type: integer
+        year_read:
+          type: integer
+        grade:
+          type: integer
+        description:
+          type: string
+
+    GetTopBooks:
+      type: object
+      properties:
+        title:
+          type: string
+        author_name:
+          type: string
+        year_public:
+          type: integer
+        average_rate:
+          type: number
+          format: double
+        num_readers:
+          type: integer
+
+    UpdateBook:
+      type: object
+      properties:
+        book_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        author_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        genre:
+          type: string
+        year_public:
+          type: integer
+        year_read:
+          type: integer
+        grade:
+          type: integer
+          minimum: 1
+          maximum: 10
+        description:
+          type: string
+
+    AuthorCreate:
+      type: object
+      required:
+        - surname
+        - name
+        - country
+        - year_born
+        - description
+      properties:
+        surname:
+          type: string
+          example: "Толстой"
+        name:
+          type: string
+          example: "Лев"
+        country:
+          type: string
+          example: "Россия"
+        year_born:
+          type: integer
+          example: 1828
+        description:
+          type: string
+          example: "Великий русский писатель"
+
+    Author:
+      type: object
+      properties:
+        author_id:
+          type: string
+          format: uuid
+        surname:
+          type: string
+        name:
+          type: string
+        country:
+          type: string
+        year_born:
+          type: integer
+
+    AuthorUpdate:
+      type: object
+      properties:
+        surname:
+          type: string
+        name:
+          type: string
+        country:
+          type: string
+        year_born:
+          type: integer
+        description:
+          type: string
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+
+
+paths:
+  /public/books/top:
+    get:
+      tags:
+        - Books
+      summary: Получить топ-10 книг по среднему рейтингу
+      responses:
+        '200':
+          description: Успешный запрос
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  books:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/GetTopBooks'
+
+  /public/authors/top:
+    get:
+      tags:
+        - Authors
+      summary: Получить топ-10 авторов по среднему рейтингу
+      responses:
+        '200':
+          description: Успешный запрос
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authors:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Author'
+
+  /auth/sign-up:
+    post:
+      tags:
+        - Auth
+      summary: Регистрация нового пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegister'
+      responses:
+        '201':
+          description: Пользователь создан
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_id:
+                    type: string
+                    format: uuid
+        '400':
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/sign-in:
+    post:
+      tags:
+        - Auth
+      summary: Авторизация пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserAuthorization'
+      responses:
+        '200':
+          description: Успешная авторизация
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: cookie=eyJhbGciOiJIUzI1NiIs...
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_id:
+                    type: string
+                    format: uuid
+        '401':
+          description: Неверные учетные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/sign-out:
+    get:
+      tags:
+        - Auth
+      summary: Выход из системы
+      responses:
+        '200':
+          description: Успешный выход
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: success
+
+  /private/basic/users:
+    get:
+      tags:
+        - Users
+      summary: Получить информацию о текущем пользователе
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Информация о пользователе
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/UserGet'
+        '401':
+          description: Не авторизован
+    patch:
+      tags:
+        - Users
+      summary: Обновить информацию о текущем пользователе
+      security:
+        - cookieAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: Пользователь обновлен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  UpdatedUser:
+                    $ref: '#/components/schemas/UserGet'
+        '400':
+          description: Неверный запрос
+        '401':
+          description: Не авторизован
+    delete:
+      tags:
+        - Users
+      summary: Удалить свой аккаунт
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Аккаунт удален
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: delete is complete
+        '401':
+          description: Не авторизован
+
+  /private/basic/users/books:
+    post:
+      tags:
+        - Books
+      summary: Создать новую книгу
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookCreate'
+      responses:
+        '200':
+          description: Книга создана
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bookId:
+                    type: string
+                    format: uuid
+        '400':
+          description: Неверный запрос
+    get:
+      tags:
+        - Books
+      summary: Получить все книги текущего пользователя
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Список книг пользователя
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  books:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/GetBook'
+
+  /private/basic/users/books/{book_id}:
+    parameters:
+      - name: book_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags:
+        - Books
+      summary: Получить одну книгу по ID
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Информация о книге
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  book:
+                    $ref: '#/components/schemas/GetBook'
+        '400':
+          description: Неверный ID
+    patch:
+      tags:
+        - Books
+      summary: Обновить книгу
+      security:
+        - cookieAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBook'
+      responses:
+        '200':
+          description: Книга обновлена
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  book:
+                    $ref: '#/components/schemas/GetBook'
+    delete:
+      tags:
+        - Books
+      summary: Удалить книгу
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Книга удалена
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: successfull delete
+
+  /private/basic/authors:
+    get:
+      tags:
+        - Authors
+      summary: Получить список всех авторов
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Список авторов
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authors:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Author'
+
+  /private/basic/users/authors:
+    post:
+      tags:
+        - Authors
+      summary: Создать нового автора
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorCreate'
+      responses:
+        '200':
+          description: Автор создан
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authorId:
+                    type: string
+                    format: uuid
+    get:
+      tags:
+        - Authors
+      summary: Получить всех авторов текущего пользователя
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Список авторов пользователя
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  authors:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Author'
+
+  /private/basic/users/authors/{author_id}:
+    parameters:
+      - name: author_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags:
+        - Authors
+      summary: Получить автора по ID
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Информация об авторе
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  author:
+                    $ref: '#/components/schemas/Author'
+    patch:
+      tags:
+        - Authors
+      summary: Обновить информацию об авторе
+      security:
+        - cookieAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorUpdate'
+      responses:
+        '200':
+          description: Автор обновлен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAuthor:
+                    $ref: '#/components/schemas/Author'
+
+  /private/admin/users:
+    post:
+      tags:
+        - Users
+      summary: Создать администратора
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegister'
+      responses:
+        '201':
+          description: Администратор создан
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_id:
+                    type: string
+                    format: uuid
+    get:
+      tags:
+        - Users
+      summary: Получить всех пользователей по роли
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [Basic, Admin]
+      responses:
+        '200':
+          description: Список пользователей
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserGet'
+
+  /private/admin/users/{user_id}:
+    parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags:
+        - Users
+      summary: Получить одного пользователя по ID
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Информация о пользователе
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/UserGet'
+    patch:
+      tags:
+        - Users
+      summary: Обновить роль пользователя
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleUpdate'
+      responses:
+        '200':
+          description: Роль обновлена
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/UserGet'
+    delete:
+      tags:
+        - Users
+      summary: Удалить пользователя по ID
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Пользователь удален
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: delete is complete
+
+  /private/admin/books:
+    get:
+      tags:
+        - Books
+      summary: Получить все книги (админ)
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Список всех книг
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  books:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/GetBook'
+    patch:
+      tags:
+        - Books
+      summary: Обновить любую книгу (админ)
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBook'
+      responses:
+        '200':
+          description: Книга обновлена
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  book:
+                    $ref: '#/components/schemas/GetBook'
+
+  /private/admin/books/{book_id}:
+    parameters:
+      - name: book_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags:
+        - Books
+      summary: Удалить любую книгу (админ)
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Книга удалена
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: successfull delete
+
+  /private/admin/authors/{author_id}:
+    parameters:
+      - name: author_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      tags:
+        - Authors
+      summary: Обновить автора (админ)
+      security:
+        - cookieAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorUpdate'
+      responses:
+        '200':
+          description: Автор обновлен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedAuthor:
+                    $ref: '#/components/schemas/Author'
