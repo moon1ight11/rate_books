@@ -9,7 +9,7 @@ import (
 
 // добавление книги в БД
 func (db *Repo) CreateBook(
-	ctx context.Context, 
+	ctx context.Context,
 	title string,
 	authorID uuid.UUID,
 	genre string,

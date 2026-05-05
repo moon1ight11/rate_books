@@ -9,7 +9,7 @@ import (
 
 // добавление пользователя в БД
 func (db *Repo) CreateUser(
-	ctx context.Context, 
+	ctx context.Context,
 	name string,
 	password string,
 	email string,

@@ -1,8 +1,8 @@
 package booksService
 
 import (
-	"rate_books/internal/services/authorsService"
 	"rate_books/internal/repos/books"
+	"rate_books/internal/services/authorsService"
 )
 
 type BooksService struct {
