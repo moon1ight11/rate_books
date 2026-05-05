@@ -6,8 +6,8 @@ VALUES
     (
         '00000000-0000-0000-0000-000000000001',
         'ZeroAdmin',
-        'fedorchervak@gmail.com',
-        '112900',
+        'zeroadmin@gmail.com',
+        '$2a$10$pbR2sGuX1QPCRTdoOvvxJeRgsD1s9l2JvQv6QkHOzrMM/ihXEIyNK',
         'Admin'
     );
 

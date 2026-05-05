@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"context"
 	"strings"
+	"time"
 
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/models"
@@ -30,6 +32,9 @@ func NewAuthHandler(
 }
 
 func (u *AuthHandler) SignUp(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	var user models.UserRegister
 	if err := c.BodyParser(&user); err != nil {
 		u.logger.Error("Error in SignUp", "error", err)
@@ -57,7 +62,7 @@ func (u *AuthHandler) SignUp(c *fiber.Ctx) error {
 		})
 	}
 
-	exist, err := u.usersService.UserCheck(user.Email, user.Name)
+	exist, err := u.usersService.UserCheck(ctx, user.Email, user.Name)
 	if err != nil {
 		u.logger.Error("Error in SignUp", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -71,7 +76,7 @@ func (u *AuthHandler) SignUp(c *fiber.Ctx) error {
 		})
 	}
 
-	userId, err := u.usersService.UserAdd(user)
+	userId, err := u.usersService.UserAdd(ctx, user)
 	if err != nil {
 		u.logger.Error("Error in SignUp", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -104,6 +109,9 @@ func (u *AuthHandler) SignUp(c *fiber.Ctx) error {
 }
 
 func (u *AuthHandler) SignIn(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	var user models.UserAutorization
 	if err := c.BodyParser(&user); err != nil {
 		u.logger.Error("Error in SignIn", "error", err)
@@ -125,7 +133,7 @@ func (u *AuthHandler) SignIn(c *fiber.Ctx) error {
 		})
 	}
 
-	foundUser, err := u.usersService.UserVerification(user)
+	foundUser, err := u.usersService.UserVerification(ctx, user)
 	if err != nil {
 		u.logger.Error("Error in SignIn", "error", err)
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{

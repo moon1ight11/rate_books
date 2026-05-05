@@ -1,13 +1,15 @@
 package books
 
 import (
+	"context"
 	"fmt"
-	"github.com/google/uuid"
 	"rate_books/internal/repos/models"
+
+	"github.com/google/uuid"
 )
 
 // получение одной книги по id
-func (db *Repo) GetBookById(bookID uuid.UUID, userId uuid.UUID) (GetBookRepo, error) {
+func (db *Repo) GetBookById(ctx context.Context, bookID uuid.UUID, userId uuid.UUID) (GetBookRepo, error) {
 	query := `
 				SELECT
 					b.id,
@@ -26,7 +28,7 @@ func (db *Repo) GetBookById(bookID uuid.UUID, userId uuid.UUID) (GetBookRepo, er
     				b.id = $1 AND b.user_id = $2
 			`
 	var book GetBookRepo
-	err := db.DataBase.DB.QueryRow(query, bookID, userId).Scan(
+	err := db.DataBase.DB.QueryRowContext(ctx, query, bookID, userId).Scan(
 		&book.ID,
 		&book.Title,
 		&book.AuthorName,
@@ -44,7 +46,7 @@ func (db *Repo) GetBookById(bookID uuid.UUID, userId uuid.UUID) (GetBookRepo, er
 }
 
 // 10 лучших книг в системе по среднему рейтингу
-func (db *Repo) Get10BestBooks() ([]GetTopBook, error) {
+func (db *Repo) Get10BestBooks(ctx context.Context) ([]GetTopBook, error) {
 	query := `
 				SELECT 
     				b.title AS book_title,
@@ -66,7 +68,7 @@ func (db *Repo) Get10BestBooks() ([]GetTopBook, error) {
 				LIMIT 10;
 			`
 	var books []GetTopBook
-	rows, err := db.DataBase.DB.Query(query)
+	rows, err := db.DataBase.DB.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("error in Get10BestBooks query: %w", err)
 	}
@@ -90,7 +92,7 @@ func (db *Repo) Get10BestBooks() ([]GetTopBook, error) {
 }
 
 // получение списка всех книг пользователя
-func (db *Repo) GetBooksByUser(userID uuid.UUID) ([]GetBookRepo, error) {
+func (db *Repo) GetBooksByUser(ctx context.Context, userID uuid.UUID) ([]GetBookRepo, error) {
 	query := `
 				SELECT
 					b.id,
@@ -109,7 +111,7 @@ func (db *Repo) GetBooksByUser(userID uuid.UUID) ([]GetBookRepo, error) {
     				b.user_id = $1
 			`
 	var books []GetBookRepo
-	rows, err := db.DataBase.DB.Query(query, userID)
+	rows, err := db.DataBase.DB.QueryContext(ctx, query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("error in GetBooksByUser query: %w", err)
 	}
@@ -136,13 +138,13 @@ func (db *Repo) GetBooksByUser(userID uuid.UUID) ([]GetBookRepo, error) {
 }
 
 // получение списка всех книг в системе
-func (db *Repo) GetAllBooks() ([]models.Book, error) {
+func (db *Repo) GetAllBooks(ctx context.Context) ([]models.Book, error) {
 	query := `
 				SELECT *
 				FROM rate_books.books
 			`
 	var books []models.Book
-	rows, err := db.DataBase.DB.Query(query)
+	rows, err := db.DataBase.DB.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("error in GetAllBooks query: %w", err)
 	}
@@ -172,7 +174,7 @@ func (db *Repo) GetAllBooks() ([]models.Book, error) {
 }
 
 // получение одной книги по id (ADMIN)
-func (db *Repo) GetBookByBookId(bookID uuid.UUID) (GetBookRepo, error) {
+func (db *Repo) GetBookByBookId(ctx context.Context, bookID uuid.UUID) (GetBookRepo, error) {
 	query := `
 				SELECT
 					b.id,
@@ -191,7 +193,7 @@ func (db *Repo) GetBookByBookId(bookID uuid.UUID) (GetBookRepo, error) {
     				b.id = $1
 			`
 	var book GetBookRepo
-	err := db.DataBase.DB.QueryRow(query, bookID).Scan(
+	err := db.DataBase.DB.QueryRowContext(ctx, query, bookID).Scan(
 		&book.ID,
 		&book.Title,
 		&book.AuthorName,

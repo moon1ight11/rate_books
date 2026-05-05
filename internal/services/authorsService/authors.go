@@ -1,6 +1,7 @@
 package authorsService
 
 import (
+	"context"
 	"fmt"
 	"rate_books/internal/api/models"
 
@@ -8,8 +9,9 @@ import (
 )
 
 // добавление автора в БД
-func (a *AuthorsService) CreateAuthor(author models.AuthorCreate) (uuid.UUID, error) {
+func (a *AuthorsService) CreateAuthor(ctx context.Context, author models.AuthorCreate) (uuid.UUID, error) {
 	authorId, err := a.authorsRepo.CreateAuthor(
+		ctx,
 		author.Surname,
 		author.Name,
 		author.Country,
@@ -24,8 +26,8 @@ func (a *AuthorsService) CreateAuthor(author models.AuthorCreate) (uuid.UUID, er
 }
 
 // получение автора по id
-func (a *AuthorsService) GetAuthorByID(authorId uuid.UUID) (models.Author, error) {
-	authorRepo, err := a.authorsRepo.GetAuthorByID(authorId)
+func (a *AuthorsService) GetAuthorByID(ctx context.Context, authorId uuid.UUID) (models.Author, error) {
+	authorRepo, err := a.authorsRepo.GetAuthorByID(ctx, authorId)
 	if err != nil {
 		return models.Author{}, fmt.Errorf("Error in GetAuthorByID: %w", err)
 	}
@@ -40,8 +42,8 @@ func (a *AuthorsService) GetAuthorByID(authorId uuid.UUID) (models.Author, error
 }
 
 // 10 наиболее популярных авторов
-func (a *AuthorsService) TenBestAuthors() ([]models.GetTopAuthor, error) {
-	authorsRepo, err := a.authorsRepo.Get10BestAuthors()
+func (a *AuthorsService) TenBestAuthors(ctx context.Context) ([]models.GetTopAuthor, error) {
+	authorsRepo, err := a.authorsRepo.Get10BestAuthors(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("Error in TenBestAuthors: %w", err)
 	}
@@ -65,8 +67,8 @@ func (a *AuthorsService) TenBestAuthors() ([]models.GetTopAuthor, error) {
 }
 
 // получение всех авторов пользователя
-func (a *AuthorsService) GetAllUserAuthors(userId uuid.UUID) ([]models.Author, error) {
-	authorsRepo, err := a.authorsRepo.GetAuthorsByUser(userId)
+func (a *AuthorsService) GetAllUserAuthors(ctx context.Context, userId uuid.UUID) ([]models.Author, error) {
+	authorsRepo, err := a.authorsRepo.GetAuthorsByUser(ctx, userId)
 	if err != nil {
 		return nil, fmt.Errorf("Error in GetAllUserAuthors: %w", err)
 	}
@@ -89,8 +91,8 @@ func (a *AuthorsService) GetAllUserAuthors(userId uuid.UUID) ([]models.Author, e
 }
 
 // получение всех авторов в системе
-func (a *AuthorsService) GetAllAuthors() ([]models.Author, error) {
-	authorsRepo, err := a.authorsRepo.GetAllAuthors()
+func (a *AuthorsService) GetAllAuthors(ctx context.Context) ([]models.Author, error) {
+	authorsRepo, err := a.authorsRepo.GetAllAuthors(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("Error in GetAllAuthors: %w", err)
 	}
@@ -113,9 +115,9 @@ func (a *AuthorsService) GetAllAuthors() ([]models.Author, error) {
 }
 
 // обновление автора
-func (a *AuthorsService) UpdateAuthor(author models.AuthorUpdate) (models.AuthorCreate, error) {
+func (a *AuthorsService) UpdateAuthor(ctx context.Context, author models.AuthorUpdate) (models.AuthorCreate, error) {
 	// открываем транзакцию
-	transaction, err := a.authorsRepo.DB.Begin()
+	transaction, err := a.authorsRepo.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 	}
@@ -125,31 +127,31 @@ func (a *AuthorsService) UpdateAuthor(author models.AuthorUpdate) (models.Author
 
 	// обновляем ненулевые поля
 	if author.Name != nil {
-		err := a.authorsRepo.UpdateAuthorName(author.Id, *author.Name, transaction)
+		err := a.authorsRepo.UpdateAuthorName(ctx, author.Id, *author.Name, transaction)
 		if err != nil {
 			return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 		}
 	}
 	if author.Surname != nil {
-		err := a.authorsRepo.UpdateAuthorSurname(author.Id, *author.Surname, transaction)
+		err := a.authorsRepo.UpdateAuthorSurname(ctx, author.Id, *author.Surname, transaction)
 		if err != nil {
 			return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 		}
 	}
 	if author.YearBorn != nil {
-		err := a.authorsRepo.UpdateAuthorYearBorn(author.Id, *author.YearBorn, transaction)
+		err := a.authorsRepo.UpdateAuthorYearBorn(ctx, author.Id, *author.YearBorn, transaction)
 		if err != nil {
 			return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 		}
 	}
 	if author.Country != nil {
-		err := a.authorsRepo.UpdateAuthorCountry(author.Id, *author.Country, transaction)
+		err := a.authorsRepo.UpdateAuthorCountry(ctx, author.Id, *author.Country, transaction)
 		if err != nil {
 			return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 		}
 	}
 	if author.Description != nil {
-		err := a.authorsRepo.UpdateAuthorDescription(author.Id, *author.Description, transaction)
+		err := a.authorsRepo.UpdateAuthorDescription(ctx, author.Id, *author.Description, transaction)
 		if err != nil {
 			return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 		}
@@ -160,7 +162,7 @@ func (a *AuthorsService) UpdateAuthor(author models.AuthorUpdate) (models.Author
 		return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 	}
 
-	updatedAuthorRepo, err := a.authorsRepo.GetAuthorByID(author.Id)
+	updatedAuthorRepo, err := a.authorsRepo.GetAuthorByID(ctx, author.Id)
 	if err != nil {
 		return models.AuthorCreate{}, fmt.Errorf("Error in UpdateAuthor: %w", err)
 	}

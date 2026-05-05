@@ -1,19 +1,21 @@
 package authors
 
 import (
+	"context"
 	"fmt"
+
 	"github.com/google/uuid"
 )
 
 // получение автора по id
-func (db *Repo) GetAuthorByID(authorID uuid.UUID) (GetAuthorRepo, error) {
+func (db *Repo) GetAuthorByID(ctx context.Context, authorID uuid.UUID) (GetAuthorRepo, error) {
 	query := `
 				SELECT id, surname, name, country, year_born, description
 				FROM rate_books.authors
 				WHERE id = $1
 			`
 	var author GetAuthorRepo
-	err := db.DB.QueryRow(query, authorID).Scan(
+	err := db.DB.QueryRowContext(ctx, query, authorID).Scan(
 		&author.ID,
 		&author.Surname,
 		&author.Name,
@@ -29,7 +31,7 @@ func (db *Repo) GetAuthorByID(authorID uuid.UUID) (GetAuthorRepo, error) {
 }
 
 // 10 лучших книг в системе по среднему рейтингу
-func (db *Repo) Get10BestAuthors() ([]GetTopAuthor, error) {
+func (db *Repo) Get10BestAuthors(ctx context.Context) ([]GetTopAuthor, error) {
 	query := `
 				SELECT 
 					a.id,
@@ -51,7 +53,7 @@ func (db *Repo) Get10BestAuthors() ([]GetTopAuthor, error) {
 				LIMIT 10;
 			`
 	var authors []GetTopAuthor
-	rows, err := db.DB.Query(query)
+	rows, err := db.DB.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("error in Get10BestAuthors query: %w", err)
 	}
@@ -76,7 +78,7 @@ func (db *Repo) Get10BestAuthors() ([]GetTopAuthor, error) {
 }
 
 // получение списка всех авторов пользователя
-func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]GetAuthorRepo, error) {
+func (db *Repo) GetAuthorsByUser(ctx context.Context, userID uuid.UUID) ([]GetAuthorRepo, error) {
 	query := `
 				SELECT DISTINCT 
 					a.id, 
@@ -90,7 +92,7 @@ func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]GetAuthorRepo, error) {
 				WHERE b.user_id = $1
 			`
 	var authors []GetAuthorRepo
-	rows, err := db.DB.Query(query, userID)
+	rows, err := db.DB.QueryContext(ctx, query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("error in GetAuthorsByUser query: %w", err)
 	}
@@ -115,13 +117,13 @@ func (db *Repo) GetAuthorsByUser(userID uuid.UUID) ([]GetAuthorRepo, error) {
 }
 
 // получение списка всех авторов в базе
-func (db *Repo) GetAllAuthors() ([]GetAuthorRepo, error) {
+func (db *Repo) GetAllAuthors(ctx context.Context) ([]GetAuthorRepo, error) {
 	query := `
 				SELECT id, surname, name, country, year_born, description
 				FROM rate_books.authors
 			`
 	var authors []GetAuthorRepo
-	rows, err := db.DB.Query(query)
+	rows, err := db.DB.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("error in GetAllAuthors query: %w", err)
 	}

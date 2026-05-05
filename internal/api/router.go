@@ -55,7 +55,6 @@ func NewRouter(
 }
 
 func (r *Router) Run() error {
-	r.Init()
 	return r.engine.Listen(fmt.Sprintf("%s:%s", r.cfg.Server.Host, r.cfg.Server.Port))
 }
 

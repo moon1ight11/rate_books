@@ -1,8 +1,10 @@
 package handlers
 
 import (
+	"context"
 	"regexp"
 	"strings"
+	"time"
 
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/models"
@@ -32,6 +34,9 @@ func NewUsersHandler(
 }
 
 func (u *UsersHandler) CreateAdmin(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	var user models.UserRegister
 	if err := c.BodyParser(&user); err != nil {
 		u.logger.Error("Error in CreateAdmin", "error", err)
@@ -59,7 +64,7 @@ func (u *UsersHandler) CreateAdmin(c *fiber.Ctx) error {
 		})
 	}
 
-	exist, err := u.usersService.UserCheck(user.Email, user.Name)
+	exist, err := u.usersService.UserCheck(ctx, user.Email, user.Name)
 	if err != nil {
 		u.logger.Error("Error in CreateAdmin", "error", err)
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -73,7 +78,7 @@ func (u *UsersHandler) CreateAdmin(c *fiber.Ctx) error {
 		})
 	}
 
-	userId, err := u.usersService.CreateAdmin(user)
+	userId, err := u.usersService.CreateAdmin(ctx, user)
 	if err != nil {
 		u.logger.Error("Error in CreateAdmin", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -89,6 +94,9 @@ func (u *UsersHandler) CreateAdmin(c *fiber.Ctx) error {
 }
 
 func (u *UsersHandler) GetUser(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	userID, err := getUserIDFromLocals(c)
 	if err != nil {
 		u.logger.Error("Error in GetUser", "error", err)
@@ -97,7 +105,7 @@ func (u *UsersHandler) GetUser(c *fiber.Ctx) error {
 		})
 	}
 
-	user, err := u.usersService.UserGet(userID)
+	user, err := u.usersService.UserGet(ctx, userID)
 	if err != nil {
 		u.logger.Error("Error in GetUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -111,6 +119,9 @@ func (u *UsersHandler) GetUser(c *fiber.Ctx) error {
 }
 
 func (u *UsersHandler) GetOneUser(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	idStr := c.Params("user_id")
 	userID, err := uuid.Parse(idStr)
 	if err != nil {
@@ -120,7 +131,7 @@ func (u *UsersHandler) GetOneUser(c *fiber.Ctx) error {
 		})
 	}
 
-	user, err := u.usersService.UserGet(userID)
+	user, err := u.usersService.UserGet(ctx, userID)
 	if err != nil {
 		u.logger.Error("Error in GetOneUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -134,9 +145,12 @@ func (u *UsersHandler) GetOneUser(c *fiber.Ctx) error {
 }
 
 func (u *UsersHandler) GetAllUsers(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	role := models.Role(c.Query("role"))
 
-	users, err := u.usersService.UsersByRoleGet(role)
+	users, err := u.usersService.UsersByRoleGet(ctx, role)
 	if err != nil {
 		u.logger.Error("Error in GetAllUsers", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -150,6 +164,9 @@ func (u *UsersHandler) GetAllUsers(c *fiber.Ctx) error {
 }
 
 func (u *UsersHandler) UpdateUser(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	userID, err := getUserIDFromLocals(c)
 	if err != nil {
 		u.logger.Error("Error in UpdateUser", "error", err)
@@ -199,7 +216,7 @@ func (u *UsersHandler) UpdateUser(c *fiber.Ctx) error {
 			userEmail = *updatedUser.Email
 		}
 
-		userCheck, err := u.usersService.UserCheck(userName, userEmail)
+		userCheck, err := u.usersService.UserCheck(ctx, userEmail, userName)
 		if err != nil {
 			u.logger.Error("Error in UpdateUser", "error", err)
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -214,7 +231,7 @@ func (u *UsersHandler) UpdateUser(c *fiber.Ctx) error {
 		}
 	}
 
-	err = u.usersService.UserUpdate(updatedUser.Name, updatedUser.Password, updatedUser.Email, updatedUser.ID)
+	err = u.usersService.UserUpdate(ctx, updatedUser.Name, updatedUser.Password, updatedUser.Email, updatedUser.ID)
 	if err != nil {
 		u.logger.Error("Error in UpdateUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -222,7 +239,7 @@ func (u *UsersHandler) UpdateUser(c *fiber.Ctx) error {
 		})
 	}
 
-	foundUser, err := u.usersService.UserGet(updatedUser.ID)
+	foundUser, err := u.usersService.UserGet(ctx, updatedUser.ID)
 	if err != nil {
 		u.logger.Error("Error in UpdateUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -238,6 +255,9 @@ func (u *UsersHandler) UpdateUser(c *fiber.Ctx) error {
 }
 
 func (u *UsersHandler) UpdateRole(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	idStr := c.Params("user_id")
 	userID, err := uuid.Parse(idStr)
 	if err != nil {
@@ -257,7 +277,7 @@ func (u *UsersHandler) UpdateRole(c *fiber.Ctx) error {
 
 	roleApi := models.Role(role.Role)
 
-	err = u.usersService.UpdateRole(roleApi, userID)
+	err = u.usersService.UpdateRole(ctx, roleApi, userID)
 	if err != nil {
 		u.logger.Error("Error in UpdateRole", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -265,7 +285,7 @@ func (u *UsersHandler) UpdateRole(c *fiber.Ctx) error {
 		})
 	}
 
-	user, err := u.usersService.UserGet(userID)
+	user, err := u.usersService.UserGet(ctx, userID)
 	if err != nil {
 		u.logger.Error("Error in UpdateRole", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -281,6 +301,9 @@ func (u *UsersHandler) UpdateRole(c *fiber.Ctx) error {
 }
 
 func (u *UsersHandler) DeleteUser(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	userID, err := getUserIDFromLocals(c)
 	if err != nil {
 		u.logger.Error("Error in DeleteUser", "error", err)
@@ -289,7 +312,7 @@ func (u *UsersHandler) DeleteUser(c *fiber.Ctx) error {
 		})
 	}
 
-	_, err = u.usersService.UserGet(userID)
+	_, err = u.usersService.UserGet(ctx, userID)
 	if err != nil {
 		u.logger.Error("Error in DeleteUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -297,7 +320,7 @@ func (u *UsersHandler) DeleteUser(c *fiber.Ctx) error {
 		})
 	}
 
-	err = u.usersService.UserDelete(userID)
+	err = u.usersService.UserDelete(ctx, userID)
 	if err != nil {
 		u.logger.Error("Error in DeleteUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -322,6 +345,9 @@ func (u *UsersHandler) DeleteUser(c *fiber.Ctx) error {
 }
 
 func (u *UsersHandler) DeleteOneUser(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	idStr := c.Params("user_id")
 	userID, err := uuid.Parse(idStr)
 	if err != nil {
@@ -331,7 +357,7 @@ func (u *UsersHandler) DeleteOneUser(c *fiber.Ctx) error {
 		})
 	}
 
-	_, err = u.usersService.UserGet(userID)
+	_, err = u.usersService.UserGet(ctx, userID)
 	if err != nil {
 		u.logger.Error("Error in DeleteOneUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -339,7 +365,7 @@ func (u *UsersHandler) DeleteOneUser(c *fiber.Ctx) error {
 		})
 	}
 
-	err = u.usersService.UserDelete(userID)
+	err = u.usersService.UserDelete(ctx, userID)
 	if err != nil {
 		u.logger.Error("Error in DeleteOneUser", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{

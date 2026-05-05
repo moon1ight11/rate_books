@@ -1,9 +1,10 @@
 package jwt
 
 import (
+	"rate_books/internal/api/models"
+
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
-	"rate_books/internal/api/models"
 )
 
 type TokenService interface {

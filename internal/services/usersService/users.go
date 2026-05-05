@@ -1,6 +1,7 @@
 package usersService
 
 import (
+	"context"
 	"fmt"
 	"rate_books/internal/api/models"
 
@@ -9,7 +10,7 @@ import (
 )
 
 // добавление базового пользователя в БД
-func (u *UsersService) UserAdd(user models.UserRegister) (uuid.UUID, error) {
+func (u *UsersService) UserAdd(ctx context.Context, user models.UserRegister) (uuid.UUID, error) {
 	user.Role = models.RoleBasic
 
 	hashedPass, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
@@ -17,7 +18,7 @@ func (u *UsersService) UserAdd(user models.UserRegister) (uuid.UUID, error) {
 		return uuid.Nil, err
 	}
 
-	userId, err := u.usersRepo.CreateUser(user.Name, string(hashedPass), user.Email, string(user.Role))
+	userId, err := u.usersRepo.CreateUser(ctx, user.Name, string(hashedPass), user.Email, string(user.Role))
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("Error in UserAdd: %w", err)
 	}
@@ -26,7 +27,7 @@ func (u *UsersService) UserAdd(user models.UserRegister) (uuid.UUID, error) {
 }
 
 // добавление админа
-func (u *UsersService) CreateAdmin(user models.UserRegister) (uuid.UUID, error) {
+func (u *UsersService) CreateAdmin(ctx context.Context, user models.UserRegister) (uuid.UUID, error) {
 	user.Role = models.RoleAdmin
 
 	hashedPass, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
@@ -35,6 +36,7 @@ func (u *UsersService) CreateAdmin(user models.UserRegister) (uuid.UUID, error) 
 	}
 
 	adminId, err := u.usersRepo.CreateUser(
+		ctx,
 		user.Name,
 		string(hashedPass),
 		user.Email,
@@ -48,13 +50,13 @@ func (u *UsersService) CreateAdmin(user models.UserRegister) (uuid.UUID, error) 
 }
 
 // проверка на существование имени пользователя и занятости почты
-func (u *UsersService) UserCheck(email string, name string) (bool, error) {
-	numberExist, err := u.usersRepo.CheckUserName(name)
+func (u *UsersService) UserCheck(ctx context.Context, email string, name string) (bool, error) {
+	numberExist, err := u.usersRepo.CheckUserName(ctx, name)
 	if err != nil {
 		return true, fmt.Errorf("Error in UserCheck: %w", err)
 	}
 
-	emailExist, err := u.usersRepo.CheckUserEmail(email)
+	emailExist, err := u.usersRepo.CheckUserEmail(ctx, email)
 	if err != nil {
 		return true, fmt.Errorf("Error in UserCheck: %w", err)
 	}
@@ -71,8 +73,8 @@ func (u *UsersService) UserCheck(email string, name string) (bool, error) {
 }
 
 // верификация пользователя
-func (u *UsersService) UserVerification(User models.UserAutorization) (models.UserGet, error) {
-	foundUser, err := u.usersRepo.GetUserByEmail(User.Email)
+func (u *UsersService) UserVerification(ctx context.Context, User models.UserAutorization) (models.UserGet, error) {
+	foundUser, err := u.usersRepo.GetUserByEmail(ctx, User.Email)
 	if err != nil {
 		return models.UserGet{}, fmt.Errorf("Error in UserVerification: %w", err)
 	}
@@ -92,8 +94,8 @@ func (u *UsersService) UserVerification(User models.UserAutorization) (models.Us
 }
 
 // получение информации пользователя
-func (u *UsersService) UserGet(userId uuid.UUID) (models.UserGet, error) {
-	userRepo, err := u.usersRepo.GetUserById(userId)
+func (u *UsersService) UserGet(ctx context.Context, userId uuid.UUID) (models.UserGet, error) {
+	userRepo, err := u.usersRepo.GetUserById(ctx, userId)
 	if err != nil {
 		return models.UserGet{}, fmt.Errorf("Error in UserGet: %w", err)
 	}
@@ -108,8 +110,8 @@ func (u *UsersService) UserGet(userId uuid.UUID) (models.UserGet, error) {
 }
 
 // список пользователей
-func (u *UsersService) UsersByRoleGet(role models.Role) ([]models.UserGet, error) {
-	usersRepo, err := u.usersRepo.GetAllUsers(string(role))
+func (u *UsersService) UsersByRoleGet(ctx context.Context, role models.Role) ([]models.UserGet, error) {
+	usersRepo, err := u.usersRepo.GetAllUsers(ctx, string(role))
 	if err != nil {
 		return nil, fmt.Errorf("Error in UsersByRoleGet: %w", err)
 	}
@@ -132,13 +134,14 @@ func (u *UsersService) UsersByRoleGet(role models.Role) ([]models.UserGet, error
 
 // обновление пользователя
 func (u *UsersService) UserUpdate(
+	ctx context.Context,
 	name *string,
 	password *string,
 	email *string,
 	ID uuid.UUID,
 ) error {
 	// открываем транзакцию
-	transaction, err := u.usersRepo.DataBase.DB.Begin()
+	transaction, err := u.usersRepo.DataBase.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("Error in UserUpdate: %w", err)
 	}
@@ -147,7 +150,7 @@ func (u *UsersService) UserUpdate(
 	defer transaction.Rollback()
 
 	if name != nil {
-		err = u.usersRepo.UpdateUserName(*name, ID, transaction)
+		err = u.usersRepo.UpdateUserName(ctx, *name, ID, transaction)
 		if err != nil {
 			return fmt.Errorf("Error in UserUpdate: %w", err)
 		}
@@ -158,14 +161,14 @@ func (u *UsersService) UserUpdate(
 		if err != nil {
 			return fmt.Errorf("Error in UserUpdate: %w", err)
 		}
-		err = u.usersRepo.UpdateUserPassword(string(hashedPass), ID, transaction)
+		err = u.usersRepo.UpdateUserPassword(ctx, string(hashedPass), ID, transaction)
 		if err != nil {
 			return fmt.Errorf("Error in UserUpdate: %w", err)
 		}
 	}
 
 	if email != nil {
-		err = u.usersRepo.UpdateUserEmail(*email, ID, transaction)
+		err = u.usersRepo.UpdateUserEmail(ctx, *email, ID, transaction)
 		if err != nil {
 			return fmt.Errorf("Error in UserUpdate: %w", err)
 		}
@@ -180,8 +183,8 @@ func (u *UsersService) UserUpdate(
 }
 
 // обновление роли
-func (u *UsersService) UpdateRole(role models.Role, userId uuid.UUID) error {
-	user, err := u.UserGet(userId)
+func (u *UsersService) UpdateRole(ctx context.Context, role models.Role, userId uuid.UUID) error {
+	user, err := u.UserGet(ctx, userId)
 	if err != nil {
 		return fmt.Errorf("Error in UpdateRole: %w", err)
 	}
@@ -192,7 +195,7 @@ func (u *UsersService) UpdateRole(role models.Role, userId uuid.UUID) error {
 	}
 
 	// меняем роль в БД
-	err = u.usersRepo.UpdateRole(string(role), userId)
+	err = u.usersRepo.UpdateRole(ctx, string(role), userId)
 	if err != nil {
 		return fmt.Errorf("Error in UpdateRole: %w", err)
 	}
@@ -201,8 +204,8 @@ func (u *UsersService) UpdateRole(role models.Role, userId uuid.UUID) error {
 }
 
 // удаление пользователя
-func (u *UsersService) UserDelete(userID uuid.UUID) error {
-	err := u.usersRepo.DeleteUser(userID)
+func (u *UsersService) UserDelete(ctx context.Context, userID uuid.UUID) error {
+	err := u.usersRepo.DeleteUser(ctx, userID)
 	if err != nil {
 		return fmt.Errorf("Error in UserDelete: %w", err)
 	}

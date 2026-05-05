@@ -1,19 +1,21 @@
 package users
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
+
 	"github.com/google/uuid"
 )
 
 // обновление имени пользователя
-func (db *Repo) UpdateUserName(name string, userID uuid.UUID, tx *sql.Tx) error {
+func (db *Repo) UpdateUserName(ctx context.Context, name string, userID uuid.UUID, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.users
 				SET name = $1, updated_at = NOW()
 				WHERE id = $2
 			`
-	_, err := tx.Exec(query, name, userID)
+	_, err := tx.ExecContext(ctx, query, name, userID)
 	if err != nil {
 		return fmt.Errorf("error in UpdateUserName query: %w", err)
 	}
@@ -22,13 +24,13 @@ func (db *Repo) UpdateUserName(name string, userID uuid.UUID, tx *sql.Tx) error 
 }
 
 // обновление email пользователя
-func (db *Repo) UpdateUserEmail(email string, userID uuid.UUID, tx *sql.Tx) error {
+func (db *Repo) UpdateUserEmail(ctx context.Context, email string, userID uuid.UUID, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.users
 				SET email = $1, updated_at = NOW()
 				WHERE id = $2
 			`
-	_, err := tx.Exec(query, email, userID)
+	_, err := tx.ExecContext(ctx, query, email, userID)
 	if err != nil {
 		return fmt.Errorf("error in UpdateUserEmail query: %w", err)
 	}
@@ -37,13 +39,13 @@ func (db *Repo) UpdateUserEmail(email string, userID uuid.UUID, tx *sql.Tx) erro
 }
 
 // обновление пароля пользователя
-func (db *Repo) UpdateUserPassword(password string, userID uuid.UUID, tx *sql.Tx) error {
+func (db *Repo) UpdateUserPassword(ctx context.Context, password string, userID uuid.UUID, tx *sql.Tx) error {
 	query := `
 				UPDATE rate_books.users
 				SET password = $1, updated_at = NOW()
 				WHERE id = $2
 			`
-	_, err := tx.Exec(query, password, userID)
+	_, err := tx.ExecContext(ctx, query, password, userID)
 	if err != nil {
 		return fmt.Errorf("error in UpdateUserPassword query: %w", err)
 	}

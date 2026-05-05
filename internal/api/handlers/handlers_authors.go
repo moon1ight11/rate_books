@@ -1,10 +1,12 @@
 package handlers
 
 import (
+	"context"
 	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/models"
 	"rate_books/internal/services/authorsService"
 	"rate_books/pkg/logger"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
@@ -29,6 +31,9 @@ func NewAuthorsHandler(
 }
 
 func (a *AuthorsHandler) CreateAuthor(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	var author models.AuthorCreate
 	if err := c.BodyParser(&author); err != nil {
 		a.logger.Error("Error in CrateteAuthor", "error", err)
@@ -37,7 +42,7 @@ func (a *AuthorsHandler) CreateAuthor(c *fiber.Ctx) error {
 		})
 	}
 
-	authorId, err := a.authorsService.CreateAuthor(author)
+	authorId, err := a.authorsService.CreateAuthor(ctx, author)
 	if err != nil {
 		a.logger.Error("Error in CrateteAuthor", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -53,6 +58,9 @@ func (a *AuthorsHandler) CreateAuthor(c *fiber.Ctx) error {
 }
 
 func (a *AuthorsHandler) GetAuthorById(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	idStr := c.Params("author_id")
 	authorId, err := uuid.Parse(idStr)
 	if err != nil {
@@ -62,7 +70,7 @@ func (a *AuthorsHandler) GetAuthorById(c *fiber.Ctx) error {
 		})
 	}
 
-	author, err := a.authorsService.GetAuthorByID(authorId)
+	author, err := a.authorsService.GetAuthorByID(ctx, authorId)
 	if err != nil {
 		a.logger.Error("Error in GetAuthorById", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -76,7 +84,10 @@ func (a *AuthorsHandler) GetAuthorById(c *fiber.Ctx) error {
 }
 
 func (a *AuthorsHandler) TopTenAuthors(c *fiber.Ctx) error {
-	authors, err := a.authorsService.TenBestAuthors()
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
+	authors, err := a.authorsService.TenBestAuthors(ctx)
 	if err != nil {
 		a.logger.Error("Error in TopTenAuthors", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -90,6 +101,9 @@ func (a *AuthorsHandler) TopTenAuthors(c *fiber.Ctx) error {
 }
 
 func (a *AuthorsHandler) GetAllUserAuthors(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	userID, err := getUserIDFromLocals(c)
 	if err != nil {
 		a.logger.Error("Error in GetAllUserAuthors", "error", err)
@@ -98,7 +112,7 @@ func (a *AuthorsHandler) GetAllUserAuthors(c *fiber.Ctx) error {
 		})
 	}
 
-	authors, err := a.authorsService.GetAllUserAuthors(userID)
+	authors, err := a.authorsService.GetAllUserAuthors(ctx, userID)
 	if err != nil {
 		a.logger.Error("Error in GetAllUserAuthors", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -112,7 +126,10 @@ func (a *AuthorsHandler) GetAllUserAuthors(c *fiber.Ctx) error {
 }
 
 func (a *AuthorsHandler) GetAllAuthors(c *fiber.Ctx) error {
-	authors, err := a.authorsService.GetAllAuthors()
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
+	authors, err := a.authorsService.GetAllAuthors(ctx)
 	if err != nil {
 		a.logger.Error("Error in GetAllAuthors", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -126,6 +143,9 @@ func (a *AuthorsHandler) GetAllAuthors(c *fiber.Ctx) error {
 }
 
 func (a *AuthorsHandler) UpdateAuthor(c *fiber.Ctx) error {
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
 	idStr := c.Params("author_id")
 	authorId, err := uuid.Parse(idStr)
 	if err != nil {
@@ -145,7 +165,7 @@ func (a *AuthorsHandler) UpdateAuthor(c *fiber.Ctx) error {
 
 	author.Id = authorId
 
-	updatedAuthor, err := a.authorsService.UpdateAuthor(author)
+	updatedAuthor, err := a.authorsService.UpdateAuthor(ctx, author)
 	if err != nil {
 		a.logger.Error("Error in UpdateAuthor", "error", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{

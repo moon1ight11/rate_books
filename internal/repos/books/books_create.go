@@ -1,12 +1,15 @@
 package books
 
 import (
+	"context"
 	"fmt"
+
 	"github.com/google/uuid"
 )
 
 // добавление книги в БД
 func (db *Repo) CreateBook(
+	ctx context.Context, 
 	title string,
 	authorID uuid.UUID,
 	genre string,
@@ -24,7 +27,8 @@ func (db *Repo) CreateBook(
 				RETURNING id
 			`
 
-	err := db.DataBase.DB.QueryRow(
+	err := db.DataBase.DB.QueryRowContext(
+		ctx,
 		query,
 		title,
 		authorID,
