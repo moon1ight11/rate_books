@@ -8,52 +8,52 @@ import (
 )
 
 type MyStats struct {
-	TotalRead          int
-	TotalWantToRead    int
-	AvgRating          float64
-	BooksByYear        []YearStat
-	BooksByGenre       []GenreStat
-	TopAuthorsByCount  []AuthorCountStat
-	TopAuthorsByRating []AuthorRatingStat
-	BooksByReleaseYear []ReleaseYearStat
-	OldestBook         *BookBriefStat
-	NewestBook         *BookBriefStat
+	TotalRead          int                `json:"total_read"`
+	TotalWantToRead    int                `json:"total_want_to_read"`
+	AvgRating          float64            `json:"avg_rating"`
+	BooksByYear        []YearStat         `json:"books_by_year"`
+	BooksByGenre       []GenreStat        `json:"books_by_genre"`
+	TopAuthorsByCount  []AuthorCountStat  `json:"top_authors_by_count"`
+	TopAuthorsByRating []AuthorRatingStat `json:"top_authors_by_rating"`
+	BooksByReleaseYear []ReleaseYearStat  `json:"books_by_release_year"`
+	OldestBook         *BookBriefStat     `json:"oldest_book"`
+	NewestBook         *BookBriefStat     `json:"newest_book"`
 }
 
 type YearStat struct {
-	Year      int
-	Count     int
-	AvgRating float64
+	Year      int     `json:"year"`
+	Count     int     `json:"count"`
+	AvgRating float64 `json:"avg_rating"`
 }
 type GenreStat struct {
-	Genre string
-	Count int
+	Genre string `json:"genre"`
+	Count int    `json:"count"`
 }
 type AuthorCountStat struct {
-	Author string
-	Count  int
+	Author string `json:"author"`
+	Count  int    `json:"count"`
 }
 type AuthorRatingStat struct {
-	Author    string
-	AvgRating float64
-	Count     int
+	Author    string  `json:"author"`
+	AvgRating float64 `json:"avg_rating"`
+	Count     int     `json:"count"`
 }
 type ReleaseYearStat struct {
-	Year  int
-	Count int
+	Year  int `json:"year"`
+	Count int `json:"count"`
 }
 type BookBriefStat struct {
-	Title       string
-	Author      string
-	ReleaseDate *string
+	Title       string  `json:"title"`
+	Author      string  `json:"author"`
+	ReleaseDate *string `json:"release_date"`
 }
 
 type AdminStats struct {
-	TotalUsers     int
-	TotalBooks     int
-	TotalAuthors   int
-	TotalGenres    int
-	TotalUserBooks int
+	TotalUsers     int `json:"total_users"`
+	TotalBooks     int `json:"total_books"`
+	TotalAuthors   int `json:"total_authors"`
+	TotalGenres    int `json:"total_genres"`
+	TotalUserBooks int `json:"total_user_books"`
 }
 
 type StatsRepo interface {

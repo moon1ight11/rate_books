@@ -74,18 +74,18 @@ export default function StatsPage() {
   if (!stats) return null;
 
   const isEmpty =
-    !stats.totalRead && !stats.totalWantToRead && !(stats.booksByGenre || []).length;
+    !stats.total_read && !stats.total_want_to_read && !(stats.books_by_genre || []).length;
 
   return (
     <div>
       <PageHeader title="Моя статистика" description="Сводка по вашей библиотеке" />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Прочитано" value={stats.totalRead ?? 0} hint="книг со статусом «Прочитана»" />
-        <StatCard label="Хочу прочитать" value={stats.totalWantToRead ?? 0} hint="книг в планах" />
+        <StatCard label="Прочитано" value={stats.total_read ?? 0} hint="книг со статусом «Прочитана»" />
+        <StatCard label="Хочу прочитать" value={stats.total_want_to_read ?? 0} hint="книг в планах" />
         <StatCard
           label="Средняя оценка"
-          value={stats.avgRating ? formatNumber(stats.avgRating) : '—'}
+          value={stats.avg_rating ? formatNumber(stats.avg_rating) : '—'}
           hint="по прочитанным книгам"
         />
       </div>
@@ -101,7 +101,7 @@ export default function StatsPage() {
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           <Card title="Книги по жанрам">
             <Bars
-              items={stats.booksByGenre}
+              items={stats.books_by_genre}
               getLabel={(item) => item.genre || 'Без жанра'}
               getValue={(item) => item.count}
               emptyText="Жанры не указаны."
@@ -110,17 +110,17 @@ export default function StatsPage() {
 
           <Card title="Книги по годам прочтения">
             <Bars
-              items={stats.booksByYear}
+              items={stats.books_by_year}
               getLabel={(item) => item.year}
               getValue={(item) => item.count}
-              getHint={(item) => (item.avgRating ? `★ ${formatNumber(item.avgRating, 1)}` : '')}
+              getHint={(item) => (item.avg_rating ? `★ ${formatNumber(item.avg_rating, 1)}` : '')}
               emptyText="Нет прочитанных книг."
             />
           </Card>
 
           <Card title="Топ авторов по количеству">
             <Bars
-              items={stats.topAuthorsByCount}
+              items={stats.top_authors_by_count}
               getLabel={(item) => item.author}
               getValue={(item) => item.count}
               emptyText="Пока нет данных."
@@ -129,17 +129,17 @@ export default function StatsPage() {
 
           <Card title="Топ авторов по средней оценке">
             <Bars
-              items={stats.topAuthorsByRating}
+              items={stats.top_authors_by_rating}
               getLabel={(item) => item.author}
               getValue={(item) => item.count}
-              getHint={(item) => (item.avgRating ? `★ ${formatNumber(item.avgRating, 1)}` : '')}
+              getHint={(item) => (item.avg_rating ? `★ ${formatNumber(item.avg_rating, 1)}` : '')}
               emptyText="Пока нет оценок."
             />
           </Card>
 
           <Card title="Книги по году издания">
             <Bars
-              items={stats.booksByReleaseYear}
+              items={stats.books_by_release_year}
               getLabel={(item) => item.year}
               getValue={(item) => item.count}
               emptyText="Даты издания не указаны."
@@ -149,8 +149,8 @@ export default function StatsPage() {
           <Card title="Новейшая и старейшая книги">
             <div className="grid gap-3 sm:grid-cols-2">
               {[
-                { label: 'Новейшая', book: stats.newestBook },
-                { label: 'Старейшая', book: stats.oldestBook },
+                { label: 'Новейшая', book: stats.newest_book },
+                { label: 'Старейшая', book: stats.oldest_book },
               ].map(({ label, book }) => (
                 <div key={label} className="rounded-lg bg-slate-50 p-3">
                   <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
@@ -158,7 +158,7 @@ export default function StatsPage() {
                     <>
                       <p className="mt-1 text-sm font-medium text-slate-900">{book.title}</p>
                       <p className="text-xs text-slate-500">{book.author}</p>
-                      <p className="mt-1 text-xs text-slate-400">{formatDate(book.releaseDate)}</p>
+                      <p className="mt-1 text-xs text-slate-400">{formatDate(book.release_date)}</p>
                     </>
                   ) : (
                     <p className="mt-1 text-sm text-slate-500">Нет данных</p>

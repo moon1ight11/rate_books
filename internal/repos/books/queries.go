@@ -35,7 +35,9 @@ func (r *bookRepo) GetByID(ctx context.Context, id uuid.UUID) (*models.Book, err
 		SELECT b.id, b.title, b.author_id, b.release_date, b.created_by,
 		       b.deleted_at, b.created_at, b.updated_at,
 		       a.id, a.first_name, a.last_name, a.middle_name,
-		       c.file_path
+		       c.file_path,
+		       (SELECT COUNT(*) FROM user_books ub
+		        WHERE ub.book_id = b.id AND ub.deleted_at IS NULL) AS readers_count
 		FROM books b
 		JOIN authors a ON a.id = b.author_id
 		LEFT JOIN covers c ON c.book_id = b.id
@@ -126,7 +128,9 @@ func (r *bookRepo) List(ctx context.Context, f BookFilter, page, limit int) ([]*
 		SELECT b.id, b.title, b.author_id, b.release_date, b.created_by,
 		       b.deleted_at, b.created_at, b.updated_at,
 		       a.id, a.first_name, a.last_name, a.middle_name,
-		       c.file_path
+		       c.file_path,
+		       (SELECT COUNT(*) FROM user_books ub
+		        WHERE ub.book_id = b.id AND ub.deleted_at IS NULL) AS readers_count
 		FROM books b
 		JOIN authors a ON a.id = b.author_id
 		LEFT JOIN covers c ON c.book_id = b.id` + where + `
@@ -147,7 +151,7 @@ func (r *bookRepo) List(ctx context.Context, f BookFilter, page, limit int) ([]*
 			&b.ID, &b.Title, &b.AuthorID, &b.ReleaseDate, &b.CreatedBy,
 			&b.DeletedAt, &b.CreatedAt, &b.UpdatedAt,
 			&b.Author.ID, &b.Author.FirstName, &b.Author.LastName, &b.Author.MiddleName,
-			&coverPath,
+			&coverPath, &b.ReadersCnt,
 		)
 		if err != nil {
 			return nil, 0, err
@@ -165,7 +169,7 @@ func (r *bookRepo) scanBookWithAuthor(ctx context.Context, q string, args ...any
 		&b.ID, &b.Title, &b.AuthorID, &b.ReleaseDate, &b.CreatedBy,
 		&b.DeletedAt, &b.CreatedAt, &b.UpdatedAt,
 		&b.Author.ID, &b.Author.FirstName, &b.Author.LastName, &b.Author.MiddleName,
-		&coverPath,
+		&coverPath, &b.ReadersCnt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, db.ErrNotFound

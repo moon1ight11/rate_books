@@ -108,10 +108,12 @@ func (r *authorRepo) ListBooks(ctx context.Context, authorID uuid.UUID, page, li
 		return nil, 0, err
 	}
 	const q = `
-		SELECT id, title, author_id, release_date, created_by, deleted_at, created_at, updated_at
-		FROM books
-		WHERE author_id = $1 AND deleted_at IS NULL
-		ORDER BY title ASC
+		SELECT b.id, b.title, b.author_id, b.release_date, b.created_by, b.deleted_at, b.created_at, b.updated_at,
+		       (SELECT COUNT(*) FROM user_books ub
+		        WHERE ub.book_id = b.id AND ub.deleted_at IS NULL) AS readers_count
+		FROM books b
+		WHERE b.author_id = $1 AND b.deleted_at IS NULL
+		ORDER BY b.title ASC
 		LIMIT $2 OFFSET $3`
 	rows, err := r.conn(ctx).Query(ctx, q, authorID, limit, offset)
 	if err != nil {
@@ -123,7 +125,7 @@ func (r *authorRepo) ListBooks(ctx context.Context, authorID uuid.UUID, page, li
 	for rows.Next() {
 		b := &models.Book{}
 		if err := rows.Scan(&b.ID, &b.Title, &b.AuthorID, &b.ReleaseDate,
-			&b.CreatedBy, &b.DeletedAt, &b.CreatedAt, &b.UpdatedAt); err != nil {
+			&b.CreatedBy, &b.DeletedAt, &b.CreatedAt, &b.UpdatedAt, &b.ReadersCnt); err != nil {
 			return nil, 0, err
 		}
 		out = append(out, b)

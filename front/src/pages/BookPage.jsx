@@ -180,12 +180,14 @@ export default function BookPage() {
               <dt className="text-xs uppercase tracking-wide text-slate-400">Дата издания</dt>
               <dd className="mt-1 text-sm text-slate-800">{formatDate(book.release_date)}</dd>
             </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-slate-400">Читателей</dt>
-              <dd className="mt-1 text-sm text-slate-800">
-                {book.readers_count || 0} {plural(book.readers_count || 0, 'читатель', 'читателя', 'читателей')}
-              </dd>
-            </div>
+            {book.readers_count > 0 && (
+              <div>
+                <dt className="text-xs uppercase tracking-wide text-slate-400">Читателей</dt>
+                <dd className="mt-1 text-sm text-slate-800">
+                  {book.readers_count} {plural(book.readers_count, 'читатель', 'читателя', 'читателей')}
+                </dd>
+              </div>
+            )}
             <div>
               <dt className="text-xs uppercase tracking-wide text-slate-400">Добавлена</dt>
               <dd className="mt-1 text-sm text-slate-800">{formatDateTime(book.created_at)}</dd>
