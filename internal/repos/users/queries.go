@@ -83,7 +83,7 @@ func (r *userRepo) List(ctx context.Context, search string, page, limit int) ([]
 	}
 
 	listQ := `SELECT id, username, email, password_hash, birth_date, is_admin, created_at, updated_at
-	          FROM users` + where + ` ORDER BY created_at DESC LIMIT $` + db.ArgIdx(len(args)+1) + ` OFFSET $` + db.ArgIdx(len(args)+2)
+	          FROM users` + where + ` ORDER BY created_at DESC LIMIT ` + db.ArgIdx(len(args)+1) + ` OFFSET ` + db.ArgIdx(len(args)+2)
 	args = append(args, limit, offset)
 
 	rows, err := r.conn(ctx).Query(ctx, listQ, args...)

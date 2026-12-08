@@ -80,7 +80,7 @@ func (r *authorRepo) List(ctx context.Context, search string, page, limit int) (
 		LEFT JOIN books b ON b.author_id = a.id` + where + `
 		GROUP BY a.id
 		ORDER BY a.last_name ASC, a.first_name ASC
-		LIMIT $` + db.ArgIdx(len(args)+1) + ` OFFSET $` + db.ArgIdx(len(args)+2)
+		LIMIT ` + db.ArgIdx(len(args)+1) + ` OFFSET ` + db.ArgIdx(len(args)+2)
 	args = append(args, limit, offset)
 
 	rows, err := r.conn(ctx).Query(ctx, listQ, args...)
