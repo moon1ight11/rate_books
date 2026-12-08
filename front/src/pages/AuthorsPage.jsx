@@ -75,9 +75,17 @@ export default function AuthorsPage() {
                 to={`/authors/${author.id}`}
                 className="flex gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition hover:ring-indigo-300"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-base font-semibold text-indigo-700">
-                  {(author.last_name || '?').slice(0, 1).toUpperCase()}
-                </span>
+                {author.photo_path ? (
+                  <img
+                    src={author.photo_path}
+                    alt=""
+                    className="h-11 w-11 shrink-0 rounded-full bg-slate-100 object-cover ring-1 ring-slate-200"
+                  />
+                ) : (
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-base font-semibold text-indigo-700">
+                    {(author.last_name || '?').slice(0, 1).toUpperCase()}
+                  </span>
+                )}
                 <span className="min-w-0">
                   <span className="block truncate font-semibold text-slate-900">{authorName(author)}</span>
                   <span className="block truncate text-sm text-slate-500">{author.country || 'Страна не указана'}</span>

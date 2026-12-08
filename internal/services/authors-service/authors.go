@@ -15,6 +15,7 @@ type AuthorService struct {
 	covers     covers.CoverRepo
 	ub         users.UserBookRepo
 	tx         db.TxManager
+	photoDir   string
 }
 
 func NewAuthorService(
@@ -24,6 +25,7 @@ func NewAuthorService(
 	covers covers.CoverRepo,
 	ub users.UserBookRepo,
 	tx db.TxManager,
+	photoDir string,
 ) *AuthorService {
 	return &AuthorService{
 		authors:    authors,
@@ -32,5 +34,6 @@ func NewAuthorService(
 		covers:     covers,
 		ub:         ub,
 		tx:         tx,
+		photoDir:   photoDir,
 	}
 }

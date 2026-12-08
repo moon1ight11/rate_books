@@ -119,6 +119,12 @@ export const api = {
     update: (id, body) => request(`/api/authors/${id}`, { method: 'PUT', body }),
     remove: (id) => request(`/api/authors/${id}`, { method: 'DELETE' }),
     merge: (body) => request('/api/authors/merge', { method: 'POST', body }),
+    uploadPhoto: (id, file) => {
+      const form = new FormData();
+      form.append('file', file);
+      return request(`/api/authors/${id}/photo`, { method: 'POST', form });
+    },
+    removePhoto: (id) => request(`/api/authors/${id}/photo`, { method: 'DELETE' }),
   },
   genres: {
     list: () => request('/api/genres'),

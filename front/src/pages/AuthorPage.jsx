@@ -99,12 +99,25 @@ export default function AuthorPage() {
         }
       />
 
-      <div className="mb-6 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-        <p className="text-xs uppercase tracking-wide text-slate-400">Биография</p>
-        <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{author.bio || 'Биография не заполнена.'}</p>
-        <p className="mt-4 text-xs text-slate-400">
-          {author.books_count || 0} {plural(author.books_count || 0, 'книга', 'книги', 'книг')} в каталоге
-        </p>
+      <div className="mb-6 flex flex-col gap-4 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:flex-row">
+        {author.photo_path ? (
+          <img
+            src={author.photo_path}
+            alt={`Фото ${authorName(author)}`}
+            className="h-24 w-24 shrink-0 rounded-full bg-slate-100 object-cover ring-1 ring-slate-200"
+          />
+        ) : (
+          <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-2xl font-semibold text-indigo-700">
+            {(author.last_name || '?').slice(0, 1).toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0">
+          <p className="text-xs uppercase tracking-wide text-slate-400">Биография</p>
+          <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{author.bio || 'Биография не заполнена.'}</p>
+          <p className="mt-4 text-xs text-slate-400">
+            {author.books_count || 0} {plural(author.books_count || 0, 'книга', 'книги', 'книг')} в каталоге
+          </p>
+        </div>
       </div>
 
       <h2 className="mb-3 text-lg font-semibold text-slate-900">Книги автора</h2>

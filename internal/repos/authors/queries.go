@@ -30,7 +30,8 @@ func (r *authorRepo) GetByID(ctx context.Context, id uuid.UUID) (*models.Author,
 	const q = `
 		SELECT a.id, a.first_name, a.last_name, a.middle_name, a.birth_date,
 		       a.country, a.bio, a.created_by, a.deleted_at, a.created_at, a.updated_at,
-		       COUNT(b.id) FILTER (WHERE b.deleted_at IS NULL) AS books_count
+		       COUNT(b.id) FILTER (WHERE b.deleted_at IS NULL) AS books_count,
+		       a.photo_path
 		FROM authors a
 		LEFT JOIN books b ON b.author_id = a.id
 		WHERE a.id = $1 AND a.deleted_at IS NULL
@@ -49,6 +50,12 @@ func (r *authorRepo) Update(ctx context.Context, a *models.Author) error {
 		a.ID, a.FirstName, a.LastName, a.MiddleName,
 		a.BirthDate, a.Country, a.Bio,
 	).Scan(&a.UpdatedAt)
+}
+
+func (r *authorRepo) UpdatePhoto(ctx context.Context, id uuid.UUID, path *string) error {
+	_, err := r.conn(ctx).Exec(ctx,
+		`UPDATE authors SET photo_path = $2 WHERE id = $1 AND deleted_at IS NULL`, id, path)
+	return err
 }
 
 func (r *authorRepo) SoftDelete(ctx context.Context, id uuid.UUID) error {
@@ -75,7 +82,8 @@ func (r *authorRepo) List(ctx context.Context, search string, page, limit int) (
 	listQ := `
 		SELECT a.id, a.first_name, a.last_name, a.middle_name, a.birth_date,
 		       a.country, a.bio, a.created_by, a.deleted_at, a.created_at, a.updated_at,
-		       COUNT(b.id) FILTER (WHERE b.deleted_at IS NULL) AS books_count
+		       COUNT(b.id) FILTER (WHERE b.deleted_at IS NULL) AS books_count,
+		       a.photo_path
 		FROM authors a
 		LEFT JOIN books b ON b.author_id = a.id` + where + `
 		GROUP BY a.id
@@ -137,7 +145,7 @@ func scanAuthor(row db.RowScanner) (*models.Author, error) {
 	var a models.Author
 	err := row.Scan(&a.ID, &a.FirstName, &a.LastName, &a.MiddleName,
 		&a.BirthDate, &a.Country, &a.Bio, &a.CreatedBy,
-		&a.DeletedAt, &a.CreatedAt, &a.UpdatedAt, &a.BooksCount)
+		&a.DeletedAt, &a.CreatedAt, &a.UpdatedAt, &a.BooksCount, &a.PhotoPath)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, db.ErrNotFound
 	}

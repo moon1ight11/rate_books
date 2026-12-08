@@ -33,6 +33,7 @@ type Author struct {
 	BirthDate  *time.Time `json:"birth_date"`
 	Country    *string    `json:"country"`
 	Bio        *string    `json:"bio"`
+	PhotoPath  *string    `json:"photo_path,omitempty"`
 	CreatedBy  *uuid.UUID `json:"created_by"`
 	DeletedAt  *time.Time `json:"-"`
 	BooksCount int        `json:"books_count,omitempty"`

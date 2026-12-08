@@ -30,7 +30,8 @@ func Load() *Config {
 		CoverHTTPTimeout: getEnvDur("COVER_HTTP_TIMEOUT", 10*time.Second),
 		GoogleBooksKey:   getEnv("GOOGLE_BOOKS_API_KEY", ""),
 
-		UploadDir: getEnv("UPLOAD_DIR", "/app/uploads/covers"),
+		UploadDir:      getEnv("UPLOAD_DIR", "/app/uploads/covers"),
+		AuthorPhotoDir: getEnv("AUTHOR_PHOTO_DIR", "/app/uploads/authors"),
 	}
 }
 

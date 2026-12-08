@@ -20,5 +20,6 @@ type Config struct {
 	CoverHTTPTimeout time.Duration
 	GoogleBooksKey   string
 
-	UploadDir string
+	UploadDir      string
+	AuthorPhotoDir string
 }

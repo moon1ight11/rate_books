@@ -1,12 +1,19 @@
 package handlers
 
 import (
+	"bytes"
+	"image"
+	_ "image/gif"
+	"image/jpeg"
+	_ "image/png"
+	"io"
 	"net/http"
 	"rate_books/internal/api/middlewares"
 	"rate_books/internal/apperr"
 	authorsservice "rate_books/internal/services/authors-service"
 	"strconv"
 
+	"github.com/disintegration/imaging"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )
@@ -165,6 +172,85 @@ func (h *AuthorHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// UploadPhoto загружает фото автора (только администратор).
+//
+// @Summary      Загрузить фото автора
+// @Tags         Admin
+// @Accept       multipart/form-data
+// @Produce      json
+// @Security     CookieAuth
+// @Param        X-CSRF-Token  header    string  true  "CSRF-токен"
+// @Param        id            path      string  true  "UUID автора"
+// @Param        file          formData  file    true  "Изображение (JPEG/PNG)"
+// @Success      200  {object}  AuthorResponse
+// @Failure      400  {object}  ErrorResponse
+// @Failure      403  {object}  ErrorResponse
+// @Failure      404  {object}  ErrorResponse
+// @Router       /api/authors/{id}/photo [post]
+func (h *AuthorHandler) UploadPhoto(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		WriteErr(w, apperr.Validation("Некорректный id", nil))
+		return
+	}
+	if err := r.ParseMultipartForm(5 << 20); err != nil {
+		WriteErr(w, apperr.Validation("Файл слишком большой", nil))
+		return
+	}
+	file, _, err := r.FormFile("file")
+	if err != nil {
+		WriteErr(w, apperr.Validation("Поле file обязательно", nil))
+		return
+	}
+	defer file.Close()
+
+	img, _, err := image.Decode(io.LimitReader(file, 5<<20))
+	if err != nil {
+		WriteErr(w, apperr.Validation("Невалидное изображение", nil))
+		return
+	}
+
+	square := imaging.Fill(imaging.Resize(img, 400, 0, imaging.Lanczos), 400, 400, imaging.Center, imaging.Lanczos)
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, square, &jpeg.Options{Quality: 85}); err != nil {
+		WriteErr(w, apperr.Internal(err))
+		return
+	}
+
+	a, err := h.authors.UploadPhoto(r.Context(), id, buf.Bytes())
+	if err != nil {
+		WriteErr(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, AuthorResponse{Author: *a})
+}
+
+// DeletePhoto удаляет фото автора (только администратор).
+//
+// @Summary      Удалить фото автора
+// @Tags         Admin
+// @Produce      json
+// @Security     CookieAuth
+// @Param        X-CSRF-Token  header  string  true  "CSRF-токен"
+// @Param        id            path    string  true  "UUID автора"
+// @Success      200  {object}  AuthorResponse
+// @Failure      403  {object}  ErrorResponse
+// @Failure      404  {object}  ErrorResponse
+// @Router       /api/authors/{id}/photo [delete]
+func (h *AuthorHandler) DeletePhoto(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		WriteErr(w, apperr.Validation("Некорректный id", nil))
+		return
+	}
+	a, err := h.authors.DeletePhoto(r.Context(), id)
+	if err != nil {
+		WriteErr(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, AuthorResponse{Author: *a})
 }
 
 // MergeRequest — идентификаторы авторов для слияния.

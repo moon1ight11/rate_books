@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { formatDate } from '../lib/utils';
 import { useToast } from './Toast';
@@ -21,6 +21,9 @@ export default function AuthorForm({ open, onClose, author, onSaved }) {
   });
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState('');
+  const photoInputRef = useRef(null);
 
   const isEdit = Boolean(author);
 
@@ -34,8 +37,34 @@ export default function AuthorForm({ open, onClose, author, onSaved }) {
       country: author?.country || '',
       bio: author?.bio || '',
     });
+    setPhotoFile(null);
+    setPhotoPreview(author?.photo_path || '');
     setError(null);
   }, [open, author]);
+
+  const pickPhoto = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const removePhoto = async () => {
+    if (!author?.id) return;
+    setBusy(true);
+    try {
+      const res = await api.authors.removePhoto(author.id);
+      setPhotoFile(null);
+      setPhotoPreview('');
+      toast.success('Фото удалено');
+      onSaved?.(res?.author || res);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
 
@@ -59,8 +88,13 @@ export default function AuthorForm({ open, onClose, author, onSaved }) {
     setBusy(true);
     try {
       const saved = isEdit ? await api.authors.update(author.id, payload) : await api.authors.create(payload);
+      let result = saved?.author || saved;
+      if (photoFile && result?.id) {
+        const uploaded = await api.authors.uploadPhoto(result.id, photoFile);
+        result = uploaded?.author || uploaded;
+      }
       toast.success(isEdit ? 'Автор обновлён' : 'Автор создан');
-      onSaved?.(saved);
+      onSaved?.(result);
       onClose?.();
     } catch (err) {
       setError(err);
@@ -109,6 +143,30 @@ export default function AuthorForm({ open, onClose, author, onSaved }) {
         </div>
         <Field label="Биография" hint="Необязательно">
           <Textarea value={form.bio} onChange={update('bio')} rows={4} />
+        </Field>
+        <Field label="Фото автора" hint="Необязательно">
+          <div className="flex flex-wrap items-center gap-3">
+            {photoPreview ? (
+              <img
+                src={photoPreview}
+                alt="Фото автора"
+                className="h-16 w-16 rounded-full bg-slate-100 object-cover ring-1 ring-slate-200"
+              />
+            ) : (
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-indigo-100 text-lg font-semibold text-indigo-700">
+                {(form.last_name || '?').slice(0, 1).toUpperCase()}
+              </span>
+            )}
+            <input ref={photoInputRef} type="file" accept="image/*" className="hidden" onChange={pickPhoto} />
+            <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => photoInputRef.current?.click()}>
+              Выбрать фото
+            </Button>
+            {isEdit && author?.photo_path && photoPreview && (
+              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={removePhoto}>
+                Удалить фото
+              </Button>
+            )}
+          </div>
         </Field>
       </form>
     </Modal>

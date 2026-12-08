@@ -10,14 +10,18 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-var coverNameRe = regexp.MustCompile(`^[a-f0-9-]+\.jpg$`)
+var (
+	coverNameRe       = regexp.MustCompile(`^[a-f0-9-]+\.jpg$`)
+	authorPhotoNameRe = regexp.MustCompile(`^[a-f0-9-]+\.jpg$`)
+)
 
 type Deps struct {
-	Handlers  *handlers.Handlers
-	JWT       middlewares.JWTProvider
-	Frontend  string
-	UploadDir string
-	DevMode   bool
+	Handlers       *handlers.Handlers
+	JWT            middlewares.JWTProvider
+	Frontend       string
+	UploadDir      string
+	AuthorPhotoDir string
+	DevMode        bool
 }
 
 func New(d Deps) http.Handler {
@@ -83,6 +87,8 @@ func New(d Deps) http.Handler {
 
 			r.Put("/authors/{id}", d.Handlers.Authors.Update)
 			r.Delete("/authors/{id}", d.Handlers.Authors.Delete)
+			r.Post("/authors/{id}/photo", d.Handlers.Authors.UploadPhoto)
+			r.Delete("/authors/{id}/photo", d.Handlers.Authors.DeletePhoto)
 			r.Post("/authors/merge", d.Handlers.Authors.Merge)
 
 			r.Put("/books/{id}", d.Handlers.Books.Update)
@@ -105,6 +111,17 @@ func New(d Deps) http.Handler {
 			return
 		}
 		full := filepath.Join(d.UploadDir, name)
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		http.ServeFile(w, r, full)
+	})
+
+	r.Get("/uploads/authors/{filename}", func(w http.ResponseWriter, r *http.Request) {
+		name := chi.URLParam(r, "filename")
+		if !authorPhotoNameRe.MatchString(name) {
+			http.NotFound(w, r)
+			return
+		}
+		full := filepath.Join(d.AuthorPhotoDir, name)
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		http.ServeFile(w, r, full)
 	})

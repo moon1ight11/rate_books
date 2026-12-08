@@ -80,16 +80,17 @@ func main() {
 		UploadDir:      cfg.UploadDir,
 	}, repos.Covers)
 
-	svc := servicescontainer.New(repos, cfg.JWTSecret, cw, cfg.UploadDir)
+	svc := servicescontainer.New(repos, cfg.JWTSecret, cw, cfg.UploadDir, cfg.AuthorPhotoDir)
 	h := handlers.New(svc)
 	h.Health = handlers.NewHealthHandler(pool)
 
 	r := api.New(api.Deps{
-		Handlers:  h,
-		JWT:       svc.Auth,
-		Frontend:  cfg.FrontendOrigin,
-		UploadDir: cfg.UploadDir,
-		DevMode:   cfg.Env == "development",
+		Handlers:       h,
+		JWT:            svc.Auth,
+		Frontend:       cfg.FrontendOrigin,
+		UploadDir:      cfg.UploadDir,
+		AuthorPhotoDir: cfg.AuthorPhotoDir,
+		DevMode:        cfg.Env == "development",
 	})
 
 	srv := &http.Server{

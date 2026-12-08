@@ -94,10 +94,11 @@ func (s *AuthorService) Update(ctx context.Context, id uuid.UUID, in CreateAutho
 
 // Delete — soft delete автора + каскад на книги и user_books.
 func (s *AuthorService) Delete(ctx context.Context, id uuid.UUID) error {
-	return s.tx.WithTx(ctx, func(ctx context.Context) error {
-		if _, err := s.authors.GetByID(ctx, id); err != nil {
-			return errorsservice.MapDBError(err, nil)
-		}
+	a, err := s.authors.GetByID(ctx, id)
+	if err != nil {
+		return errorsservice.MapDBError(err, nil)
+	}
+	if err := s.tx.WithTx(ctx, func(ctx context.Context) error {
 		if err := s.authors.SoftDelete(ctx, id); err != nil {
 			return apperr.Internal(err)
 		}
@@ -110,7 +111,11 @@ func (s *AuthorService) Delete(ctx context.Context, id uuid.UUID) error {
 		logger.With("component", "authors").Info("author soft-deleted",
 			"author_id", id.String())
 		return nil
-	})
+	}); err != nil {
+		return err
+	}
+	s.removePhotoFile(a.PhotoPath)
+	return nil
 }
 
 func (s *AuthorService) Merge(ctx context.Context, in MergeInput) (*MergeResult, error) {
