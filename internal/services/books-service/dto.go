@@ -15,3 +15,12 @@ type UpdateBookInput struct {
 	ReleaseDate *string
 	GenreIDs    []uuid.UUID
 }
+
+type MergeBooksInput struct {
+	PrimaryID   uuid.UUID
+	DuplicateID uuid.UUID
+}
+
+type MergeBooksResult struct {
+	PrimaryBookID uuid.UUID
+}

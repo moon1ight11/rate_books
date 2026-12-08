@@ -94,6 +94,7 @@ func New(d Deps) http.Handler {
 
 			r.Put("/books/{id}", d.Handlers.Books.Update)
 			r.Delete("/books/{id}", d.Handlers.Books.Delete)
+			r.Post("/books/merge", d.Handlers.Books.MergeBooks)
 
 			r.Put("/genres/{id}", d.Handlers.Genres.Update)
 			r.Delete("/genres/{id}", d.Handlers.Genres.Delete)

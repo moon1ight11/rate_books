@@ -102,6 +102,7 @@ export const api = {
     create: (body) => request('/api/books', { method: 'POST', body }),
     update: (id, body) => request(`/api/books/${id}`, { method: 'PUT', body }),
     remove: (id) => request(`/api/books/${id}`, { method: 'DELETE' }),
+    merge: (body) => request('/api/books/merge', { method: 'POST', body }),
   },
   myBooks: {
     list: (query) => request('/api/my-books', { query }),

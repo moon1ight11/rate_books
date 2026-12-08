@@ -2,6 +2,7 @@ package booksservice
 
 import (
 	"rate_books/internal/repos/books"
+	"rate_books/internal/repos/covers"
 	"rate_books/internal/repos/db"
 	"rate_books/internal/repos/users"
 )
@@ -9,6 +10,7 @@ import (
 type BookService struct {
 	books      books.BookRepo
 	bookGenres books.BookGenreRepo
+	covers     covers.CoverRepo
 	ub         users.UserBookRepo
 	tx         db.TxManager
 }
@@ -16,8 +18,9 @@ type BookService struct {
 func NewBookService(
 	books books.BookRepo,
 	bookGenres books.BookGenreRepo,
+	covers covers.CoverRepo,
 	ub users.UserBookRepo,
 	tx db.TxManager,
 ) *BookService {
-	return &BookService{books: books, bookGenres: bookGenres, ub: ub, tx: tx}
+	return &BookService{books: books, bookGenres: bookGenres, covers: covers, ub: ub, tx: tx}
 }

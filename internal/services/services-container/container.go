@@ -40,7 +40,7 @@ func New(
 		Auth:      authservice.NewAuthService(repos.Users, jwtSecret),
 		Users:     usersservice.NewUserService(repos.Users, repos.UserBooks),
 		Authors:   authorsservice.NewAuthorService(repos.Authors, repos.Books, repos.BookGenres, repos.Covers, repos.UserBooks, repos.Tx, authorPhotoDir),
-		Books:     booksservice.NewBookService(repos.Books, repos.BookGenres, repos.UserBooks, repos.Tx),
+		Books:     booksservice.NewBookService(repos.Books, repos.BookGenres, repos.Covers, repos.UserBooks, repos.Tx),
 		Genres:    genresservice.NewGenreService(repos.Genres),
 		UserBooks: userbooksservice.NewUserBookService(repos.UserBooks, repos.Books, repos.Authors, repos.BookGenres, repos.Stats, repos.Tx, coverQueue),
 		Covers:    coversservice.NewCoverService(repos.Covers, repos.Books, uploadDir),

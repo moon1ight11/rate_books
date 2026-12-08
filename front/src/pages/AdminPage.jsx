@@ -47,6 +47,11 @@ export default function AdminPage() {
   const [mergeError, setMergeError] = useState(null);
   const [mergeBusy, setMergeBusy] = useState(false);
 
+  const [books, setBooks] = useState([]);
+  const [mergeBooks, setMergeBooks] = useState({ primary_book_id: '', duplicate_book_id: '' });
+  const [mergeBooksError, setMergeBooksError] = useState(null);
+  const [mergeBooksBusy, setMergeBooksBusy] = useState(false);
+
   const loadStats = useCallback(async () => {
     setStatsError(null);
     try {
@@ -83,10 +88,20 @@ export default function AdminPage() {
     }
   }, []);
 
+  const loadBooks = useCallback(async () => {
+    try {
+      const res = await api.books.list({ limit: 100 });
+      setBooks(res?.items || []);
+    } catch {
+      setBooks([]);
+    }
+  }, []);
+
   useEffect(() => {
     loadStats();
     loadAuthors();
-  }, [loadStats, loadAuthors]);
+    loadBooks();
+  }, [loadStats, loadAuthors, loadBooks]);
 
   useEffect(() => {
     loadUsers();
@@ -142,6 +157,31 @@ export default function AdminPage() {
   };
 
   const sortedAuthors = [...authors].sort((a, b) => authorName(a).localeCompare(authorName(b), 'ru'));
+  const sortedBooks = [...books].sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ru'));
+
+  const submitMergeBooks = async (event) => {
+    event.preventDefault();
+    setMergeBooksError(null);
+    if (!mergeBooks.primary_book_id || !mergeBooks.duplicate_book_id) {
+      setMergeBooksError(new Error('Выберите обе книги'));
+      return;
+    }
+    if (mergeBooks.primary_book_id === mergeBooks.duplicate_book_id) {
+      setMergeBooksError(new Error('Книги должны различаться'));
+      return;
+    }
+    setMergeBooksBusy(true);
+    try {
+      const res = await api.books.merge(mergeBooks);
+      toast.success(res?.message || 'Книги объединены');
+      setMergeBooks({ primary_book_id: '', duplicate_book_id: '' });
+      await Promise.all([loadBooks(), loadStats()]);
+    } catch (err) {
+      setMergeBooksError(err);
+    } finally {
+      setMergeBooksBusy(false);
+    }
+  };
 
   return (
     <div>
@@ -279,6 +319,53 @@ export default function AdminPage() {
           </div>
           <Button type="submit" disabled={mergeBusy}>
             {mergeBusy ? 'Объединение…' : 'Объединить авторов'}
+          </Button>
+        </form>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Слияние книг</h2>
+        <form onSubmit={submitMergeBooks} className="space-y-4 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+          <p className="text-sm text-slate-600">
+            Читатели, жанры и обложка дубликата будут перенесены к основной книге, дубликат удалён.
+          </p>
+          <ErrorBanner error={mergeBooksError} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Основная книга">
+              <Select
+                value={mergeBooks.primary_book_id}
+                onChange={(event) =>
+                  setMergeBooks((current) => ({ ...current, primary_book_id: event.target.value }))
+                }
+              >
+                <option value="">— выберите книгу —</option>
+                {sortedBooks.map((book) => (
+                  <option key={book.id} value={book.id}>
+                    {book.title}
+                    {book.author ? ` — ${authorName(book.author)}` : ''}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Дубликат (будет удалён)">
+              <Select
+                value={mergeBooks.duplicate_book_id}
+                onChange={(event) =>
+                  setMergeBooks((current) => ({ ...current, duplicate_book_id: event.target.value }))
+                }
+              >
+                <option value="">— выберите книгу —</option>
+                {sortedBooks.map((book) => (
+                  <option key={book.id} value={book.id}>
+                    {book.title}
+                    {book.author ? ` — ${authorName(book.author)}` : ''}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <Button type="submit" disabled={mergeBooksBusy}>
+            {mergeBooksBusy ? 'Объединение…' : 'Объединить книги'}
           </Button>
         </form>
       </section>

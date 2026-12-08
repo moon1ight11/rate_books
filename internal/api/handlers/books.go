@@ -192,6 +192,59 @@ func (h *BookHandler) Update(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, http.StatusOK, b)
 }
 
+// MergeBooksRequest — идентификаторы книг для слияния.
+type MergeBooksRequest struct {
+	PrimaryBookID   string `json:"primary_book_id" example:"6f1c2b9e-1a2b-4c3d-8e4f-0123456789ab"`
+	DuplicateBookID string `json:"duplicate_book_id" example:"7a2c3b9e-1a2b-4c3d-8e4f-0123456789ab"`
+}
+
+// MergeBooksResponse — результат слияния книг.
+type MergeBooksResponse struct {
+	Message       string    `json:"message" example:"Книги объединены"`
+	PrimaryBookID uuid.UUID `json:"primary_book_id"`
+}
+
+// MergeBooks объединяет книгу-дубликат с основной (только администратор).
+//
+// @Summary      Слияние книг
+// @Tags         Admin
+// @Accept       json
+// @Produce      json
+// @Security     CookieAuth
+// @Param        X-CSRF-Token  header  string             true  "CSRF-токен"
+// @Param        request       body    MergeBooksRequest  true  "Книги для слияния"
+// @Success      200  {object}  MergeBooksResponse
+// @Failure      400  {object}  ErrorResponse
+// @Failure      403  {object}  ErrorResponse
+// @Failure      404  {object}  ErrorResponse
+// @Router       /api/books/merge [post]
+func (h *BookHandler) MergeBooks(w http.ResponseWriter, r *http.Request) {
+	var body MergeBooksRequest
+	if err := DecodeJSON(r, &body); err != nil {
+		WriteErr(w, err)
+		return
+	}
+	p, err := uuid.Parse(body.PrimaryBookID)
+	if err != nil {
+		WriteErr(w, apperr.Validation("Некорректный primary_book_id", nil))
+		return
+	}
+	d, err := uuid.Parse(body.DuplicateBookID)
+	if err != nil {
+		WriteErr(w, apperr.Validation("Некорректный duplicate_book_id", nil))
+		return
+	}
+	res, err := h.books.Merge(r.Context(), booksservice.MergeBooksInput{PrimaryID: p, DuplicateID: d})
+	if err != nil {
+		WriteErr(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, MergeBooksResponse{
+		Message:       "Книги объединены",
+		PrimaryBookID: res.PrimaryBookID,
+	})
+}
+
 // Delete мягко удаляет книгу (только администратор).
 //
 // @Summary      Удалить книгу
