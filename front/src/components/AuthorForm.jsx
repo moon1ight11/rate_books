@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
-import { formatDate } from '../lib/utils';
+import { dateInputValue, isPartialDate } from '../lib/utils';
 import { useToast } from './Toast';
 import { Button, ErrorBanner, Field, Input, Modal, Textarea } from './ui';
 
@@ -33,7 +33,7 @@ export default function AuthorForm({ open, onClose, author, onSaved }) {
       first_name: author?.first_name || '',
       last_name: author?.last_name || '',
       middle_name: author?.middle_name || '',
-      birth_date: author?.birth_date ? formatDate(author.birth_date) : '',
+      birth_date: author?.birth_date ? dateInputValue(author.birth_date, author.birth_date_precision) : '',
       country: author?.country || '',
       bio: author?.bio || '',
     });
@@ -75,12 +75,16 @@ export default function AuthorForm({ open, onClose, author, onSaved }) {
       setError(new Error('Имя и фамилия обязательны'));
       return;
     }
+    if (form.birth_date.trim() && !isPartialDate(form.birth_date.trim())) {
+      setError(new Error('Дата рождения: ГГГГ, ГГГГ-ММ или ГГГГ-ММ-ДД'));
+      return;
+    }
 
     const payload = {
       first_name: form.first_name.trim(),
       last_name: form.last_name.trim(),
       middle_name: nullable(form.middle_name),
-      birth_date: nullable(form.birth_date),
+      birth_date: form.birth_date.trim(),
       country: nullable(form.country),
       bio: nullable(form.bio),
     };
@@ -134,8 +138,8 @@ export default function AuthorForm({ open, onClose, author, onSaved }) {
           </Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Дата рождения" hint="Необязательно">
-            <Input type="date" value={form.birth_date} onChange={update('birth_date')} />
+          <Field label="Дата рождения" hint="ГГГГ, ГГГГ-ММ или ГГГГ-ММ-ДД">
+            <Input value={form.birth_date} onChange={update('birth_date')} placeholder="1828" />
           </Field>
           <Field label="Страна" hint="Необязательно">
             <Input value={form.country} onChange={update('country')} placeholder="Россия" />

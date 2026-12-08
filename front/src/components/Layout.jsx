@@ -32,7 +32,12 @@ export default function Layout() {
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <NavLink to="/" className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-            <span aria-hidden="true">📚</span>
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-700 font-serif text-lg font-bold text-white"
+            >
+              Ѣ
+            </span>
             Rate Books
           </NavLink>
 

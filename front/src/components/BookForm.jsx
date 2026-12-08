@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api';
-import { authorName, formatDate } from '../lib/utils';
+import { authorName, dateInputValue, isPartialDate } from '../lib/utils';
 import GenrePicker from './GenrePicker';
 import { useToast } from './Toast';
 import { Button, ErrorBanner, Field, Input, Modal, Select } from './ui';
@@ -20,7 +20,7 @@ export default function BookForm({ open, onClose, book, genres = [], authors = [
     if (!open) return;
     setTitle(book?.title || '');
     setAuthorId(book?.author_id || '');
-    setReleaseDate(book?.release_date ? formatDate(book.release_date) : '');
+    setReleaseDate(book?.release_date ? dateInputValue(book.release_date, book.release_date_precision) : '');
     setGenreIds((book?.genres || []).map((genre) => genre.id));
     setError(null);
   }, [open, book]);
@@ -39,11 +39,14 @@ export default function BookForm({ open, onClose, book, genres = [], authors = [
     setError(null);
     if (!title.trim()) return setError(new Error('Укажите название книги'));
     if (!authorId) return setError(new Error('Выберите автора'));
+    if (releaseDate.trim() && !isPartialDate(releaseDate.trim())) {
+      return setError(new Error('Дата издания: ГГГГ, ГГГГ-ММ или ГГГГ-ММ-ДД'));
+    }
 
     const payload = {
       title: title.trim(),
       author_id: authorId,
-      release_date: releaseDate || null,
+      release_date: releaseDate.trim(),
       genre_ids: genreIds,
     };
 
@@ -93,8 +96,12 @@ export default function BookForm({ open, onClose, book, genres = [], authors = [
               ))}
             </Select>
           </Field>
-          <Field label="Дата издания" hint="Необязательно">
-            <Input type="date" value={releaseDate} onChange={(event) => setReleaseDate(event.target.value)} />
+          <Field label="Дата издания" hint="ГГГГ, ГГГГ-ММ или ГГГГ-ММ-ДД">
+            <Input
+              value={releaseDate}
+              onChange={(event) => setReleaseDate(event.target.value)}
+              placeholder="1869"
+            />
           </Field>
         </div>
         <Field label="Жанры">

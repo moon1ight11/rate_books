@@ -227,7 +227,7 @@ export default function BookPage() {
             </div>
             <div>
               <dt className="text-xs uppercase tracking-wide text-slate-400">Дата издания</dt>
-              <dd className="mt-1 text-sm text-slate-800">{formatDate(book.release_date)}</dd>
+              <dd className="mt-1 text-sm text-slate-800">{formatDate(book.release_date, book.release_date_precision)}</dd>
             </div>
             {book.readers_count > 0 && (
               <div>

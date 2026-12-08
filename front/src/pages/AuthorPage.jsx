@@ -84,7 +84,7 @@ export default function AuthorPage() {
 
       <PageHeader
         title={authorName(author)}
-        description={[author.country, author.birth_date ? formatDate(author.birth_date) : null].filter(Boolean).join(' · ') || 'Автор'}
+        description={[author.country, author.birth_date ? formatDate(author.birth_date, author.birth_date_precision) : null].filter(Boolean).join(' · ') || 'Автор'}
         actions={
           user?.is_admin && (
             <>

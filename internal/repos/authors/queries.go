@@ -17,18 +17,18 @@ func (r *authorRepo) conn(ctx context.Context) db.Querier {
 
 func (r *authorRepo) Create(ctx context.Context, a *models.Author) error {
 	const q = `
-		INSERT INTO authors (id, first_name, last_name, middle_name, birth_date, country, bio, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		INSERT INTO authors (id, first_name, last_name, middle_name, birth_date, birth_date_precision, country, bio, created_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		RETURNING created_at, updated_at`
 	return r.conn(ctx).QueryRow(ctx, q,
 		a.ID, a.FirstName, a.LastName, a.MiddleName,
-		a.BirthDate, a.Country, a.Bio, a.CreatedBy,
+		a.BirthDate, a.BirthDatePrecision, a.Country, a.Bio, a.CreatedBy,
 	).Scan(&a.CreatedAt, &a.UpdatedAt)
 }
 
 func (r *authorRepo) GetByID(ctx context.Context, id uuid.UUID) (*models.Author, error) {
 	const q = `
-		SELECT a.id, a.first_name, a.last_name, a.middle_name, a.birth_date,
+		SELECT a.id, a.first_name, a.last_name, a.middle_name, a.birth_date, a.birth_date_precision,
 		       a.country, a.bio, a.created_by, a.deleted_at, a.created_at, a.updated_at,
 		       COUNT(b.id) FILTER (WHERE b.deleted_at IS NULL) AS books_count,
 		       a.photo_path
@@ -43,12 +43,12 @@ func (r *authorRepo) Update(ctx context.Context, a *models.Author) error {
 	const q = `
 		UPDATE authors
 		SET first_name = $2, last_name = $3, middle_name = $4,
-		    birth_date = $5, country = $6, bio = $7
+		    birth_date = $5, birth_date_precision = $6, country = $7, bio = $8
 		WHERE id = $1 AND deleted_at IS NULL
 		RETURNING updated_at`
 	return r.conn(ctx).QueryRow(ctx, q,
 		a.ID, a.FirstName, a.LastName, a.MiddleName,
-		a.BirthDate, a.Country, a.Bio,
+		a.BirthDate, a.BirthDatePrecision, a.Country, a.Bio,
 	).Scan(&a.UpdatedAt)
 }
 
@@ -80,7 +80,7 @@ func (r *authorRepo) List(ctx context.Context, search string, page, limit int) (
 	}
 
 	listQ := `
-		SELECT a.id, a.first_name, a.last_name, a.middle_name, a.birth_date,
+		SELECT a.id, a.first_name, a.last_name, a.middle_name, a.birth_date, a.birth_date_precision,
 		       a.country, a.bio, a.created_by, a.deleted_at, a.created_at, a.updated_at,
 		       COUNT(b.id) FILTER (WHERE b.deleted_at IS NULL) AS books_count,
 		       a.photo_path
@@ -144,7 +144,7 @@ func (r *authorRepo) ListBooks(ctx context.Context, authorID uuid.UUID, page, li
 func scanAuthor(row db.RowScanner) (*models.Author, error) {
 	var a models.Author
 	err := row.Scan(&a.ID, &a.FirstName, &a.LastName, &a.MiddleName,
-		&a.BirthDate, &a.Country, &a.Bio, &a.CreatedBy,
+		&a.BirthDate, &a.BirthDatePrecision, &a.Country, &a.Bio, &a.CreatedBy,
 		&a.DeletedAt, &a.CreatedAt, &a.UpdatedAt, &a.BooksCount, &a.PhotoPath)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, db.ErrNotFound

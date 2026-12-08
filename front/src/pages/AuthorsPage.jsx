@@ -91,7 +91,7 @@ export default function AuthorsPage() {
                   <span className="block truncate text-sm text-slate-500">{author.country || 'Страна не указана'}</span>
                   <span className="mt-1 block text-xs text-slate-400">
                     {author.books_count || 0} {plural(author.books_count || 0, 'книга', 'книги', 'книг')}
-                    {author.birth_date ? ` · ${formatDate(author.birth_date)}` : ''}
+                    {author.birth_date ? ` · ${formatDate(author.birth_date, author.birth_date_precision)}` : ''}
                   </span>
                 </span>
               </Link>

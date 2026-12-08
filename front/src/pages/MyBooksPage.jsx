@@ -252,7 +252,7 @@ export default function MyBooksPage() {
                   </div>
                   <p className="mt-0.5 text-sm text-slate-500">{authorName(record.book?.author)}</p>
                   {record.read_date && (
-                    <p className="mt-1 text-xs text-slate-400">Прочитано: {formatDate(record.read_date)}</p>
+                    <p className="mt-1 text-xs text-slate-400">Прочитано: {formatDate(record.read_date, record.read_date_precision)}</p>
                   )}
                   {record.comment && <p className="mt-2 text-sm text-slate-600">{record.comment}</p>}
                 </div>

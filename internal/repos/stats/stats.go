@@ -43,9 +43,10 @@ type ReleaseYearStat struct {
 	Count int `json:"count"`
 }
 type BookBriefStat struct {
-	Title       string  `json:"title"`
-	Author      string  `json:"author"`
-	ReleaseDate *string `json:"release_date"`
+	Title                string  `json:"title"`
+	Author               string  `json:"author"`
+	ReleaseDate          *string `json:"release_date"`
+	ReleaseDatePrecision *string `json:"release_date_precision,omitempty"`
 }
 
 type AdminStats struct {

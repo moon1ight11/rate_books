@@ -22,17 +22,17 @@ func (r *bookGenreRepo) conn(ctx context.Context) db.Querier {
 
 func (r *bookRepo) Create(ctx context.Context, b *models.Book) error {
 	const q = `
-		INSERT INTO books (id, title, author_id, release_date, created_by)
-		VALUES ($1, $2, $3, $4, $5)
+		INSERT INTO books (id, title, author_id, release_date, release_date_precision, created_by)
+		VALUES ($1, $2, $3, $4, $5, $6)
 		RETURNING created_at, updated_at`
 	return r.conn(ctx).QueryRow(ctx, q,
-		b.ID, b.Title, b.AuthorID, b.ReleaseDate, b.CreatedBy,
+		b.ID, b.Title, b.AuthorID, b.ReleaseDate, b.ReleaseDatePrecision, b.CreatedBy,
 	).Scan(&b.CreatedAt, &b.UpdatedAt)
 }
 
 func (r *bookRepo) GetByID(ctx context.Context, id uuid.UUID) (*models.Book, error) {
 	const q = `
-		SELECT b.id, b.title, b.author_id, b.release_date, b.created_by,
+		SELECT b.id, b.title, b.author_id, b.release_date, b.release_date_precision, b.created_by,
 		       b.deleted_at, b.created_at, b.updated_at,
 		       a.id, a.first_name, a.last_name, a.middle_name,
 		       c.file_path,
@@ -48,11 +48,11 @@ func (r *bookRepo) GetByID(ctx context.Context, id uuid.UUID) (*models.Book, err
 func (r *bookRepo) Update(ctx context.Context, b *models.Book) error {
 	const q = `
 		UPDATE books
-		SET title = $2, author_id = $3, release_date = $4
+		SET title = $2, author_id = $3, release_date = $4, release_date_precision = $5
 		WHERE id = $1 AND deleted_at IS NULL
 		RETURNING updated_at`
 	return r.conn(ctx).QueryRow(ctx, q,
-		b.ID, b.Title, b.AuthorID, b.ReleaseDate,
+		b.ID, b.Title, b.AuthorID, b.ReleaseDate, b.ReleaseDatePrecision,
 	).Scan(&b.UpdatedAt)
 }
 
@@ -125,7 +125,7 @@ func (r *bookRepo) List(ctx context.Context, f BookFilter, page, limit int) ([]*
 	}
 
 	listQ := `
-		SELECT b.id, b.title, b.author_id, b.release_date, b.created_by,
+		SELECT b.id, b.title, b.author_id, b.release_date, b.release_date_precision, b.created_by,
 		       b.deleted_at, b.created_at, b.updated_at,
 		       a.id, a.first_name, a.last_name, a.middle_name,
 		       c.file_path,
@@ -148,7 +148,7 @@ func (r *bookRepo) List(ctx context.Context, f BookFilter, page, limit int) ([]*
 		b := &models.Book{Author: &models.Author{}}
 		var coverPath *string
 		err := rows.Scan(
-			&b.ID, &b.Title, &b.AuthorID, &b.ReleaseDate, &b.CreatedBy,
+			&b.ID, &b.Title, &b.AuthorID, &b.ReleaseDate, &b.ReleaseDatePrecision, &b.CreatedBy,
 			&b.DeletedAt, &b.CreatedAt, &b.UpdatedAt,
 			&b.Author.ID, &b.Author.FirstName, &b.Author.LastName, &b.Author.MiddleName,
 			&coverPath, &b.ReadersCnt,
@@ -166,7 +166,7 @@ func (r *bookRepo) scanBookWithAuthor(ctx context.Context, q string, args ...any
 	b := &models.Book{Author: &models.Author{}}
 	var coverPath *string
 	err := r.conn(ctx).QueryRow(ctx, q, args...).Scan(
-		&b.ID, &b.Title, &b.AuthorID, &b.ReleaseDate, &b.CreatedBy,
+		&b.ID, &b.Title, &b.AuthorID, &b.ReleaseDate, &b.ReleaseDatePrecision, &b.CreatedBy,
 		&b.DeletedAt, &b.CreatedAt, &b.UpdatedAt,
 		&b.Author.ID, &b.Author.FirstName, &b.Author.LastName, &b.Author.MiddleName,
 		&coverPath, &b.ReadersCnt,

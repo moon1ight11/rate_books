@@ -74,18 +74,21 @@ func (s *UserBookService) Add(ctx context.Context, userID uuid.UUID, in AddMyBoo
 				return apperr.Validation("Нужно указать author_id или new_author", nil)
 			}
 
+			dayPrecision := "day"
 			b := &models.Book{
-				ID:        uuid.New(),
-				Title:     in.NewBook.Title,
-				AuthorID:  authorID,
-				CreatedBy: &userID,
+				ID:                   uuid.New(),
+				Title:                in.NewBook.Title,
+				AuthorID:             authorID,
+				CreatedBy:            &userID,
+				ReleaseDatePrecision: &dayPrecision,
 			}
 			if in.NewBook.ReleaseDate != nil && *in.NewBook.ReleaseDate != "" {
-				t, err := shared.ParseDate(*in.NewBook.ReleaseDate)
+				t, precision, err := shared.ParsePartialDate(*in.NewBook.ReleaseDate)
 				if err != nil {
 					return apperr.Validation("Некорректная дата выпуска", nil)
 				}
 				b.ReleaseDate = &t
+				b.ReleaseDatePrecision = &precision
 			}
 			if err := s.books.Create(ctx, b); err != nil {
 				return errorsservice.MapDBError(err, nil)
@@ -153,15 +156,18 @@ func (s *UserBookService) Update(ctx context.Context, userID, id uuid.UUID, in U
 	}
 	if in.ClearReadDate {
 		ub.ReadDate = nil
+		ub.ReadDatePrecision = nil
 	} else if in.ReadDate != nil {
 		if *in.ReadDate == "" {
 			ub.ReadDate = nil
+			ub.ReadDatePrecision = nil
 		} else {
-			t, err := shared.ParseDate(*in.ReadDate)
+			t, precision, err := shared.ParsePartialDate(*in.ReadDate)
 			if err != nil {
 				return nil, apperr.Validation("Некорректная дата прочтения", nil)
 			}
 			ub.ReadDate = &t
+			ub.ReadDatePrecision = &precision
 		}
 	}
 	if in.ClearComment {

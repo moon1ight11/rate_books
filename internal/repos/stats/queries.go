@@ -154,7 +154,7 @@ func (r *statsRepo) GetMyStats(ctx context.Context, userID uuid.UUID) (*MyStats,
 
 func (r *statsRepo) queryExtreme(ctx context.Context, userID uuid.UUID, dir string) (*BookBriefStat, error) {
 	q := fmt.Sprintf(`
-		SELECT b.title, a.last_name, b.release_date
+		SELECT b.title, a.last_name, b.release_date, b.release_date_precision
 		FROM user_books ub
 		JOIN books b   ON b.id = ub.book_id
 		JOIN authors a ON a.id = b.author_id
@@ -163,18 +163,19 @@ func (r *statsRepo) queryExtreme(ctx context.Context, userID uuid.UUID, dir stri
 		ORDER BY b.release_date %s
 		LIMIT 1`, dir)
 	var (
-		title  string
-		author string
-		date   *time.Time
+		title     string
+		author    string
+		date      *time.Time
+		precision *string
 	)
-	err := r.conn(ctx).QueryRow(ctx, q, userID).Scan(&title, &author, &date)
+	err := r.conn(ctx).QueryRow(ctx, q, userID).Scan(&title, &author, &date, &precision)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, err
 	}
-	res := &BookBriefStat{Title: title, Author: author}
+	res := &BookBriefStat{Title: title, Author: author, ReleaseDatePrecision: precision}
 	if date != nil {
 		s := date.Format("2006-01-02")
 		res.ReleaseDate = &s

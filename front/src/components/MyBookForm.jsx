@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../lib/api';
-import { authorName, coverUrl, formatDate, STATUS_OPTIONS } from '../lib/utils';
+import { authorName, coverUrl, dateInputValue, isPartialDate, STATUS_OPTIONS } from '../lib/utils';
 import GenrePicker from './GenrePicker';
 import { useToast } from './Toast';
 import { Button, ErrorBanner, Field, Input, Loading, Modal, Select, Textarea } from './ui';
@@ -30,8 +30,8 @@ function MetaFields({ meta, setMeta }) {
         )}
       </div>
       {meta.status === 'read' && (
-        <Field label="Дата прочтения">
-          <Input type="date" value={meta.read_date} onChange={update('read_date')} />
+        <Field label="Дата прочтения" hint="ГГГГ, ГГГГ-ММ или ГГГГ-ММ-ДД">
+          <Input value={meta.read_date} onChange={update('read_date')} placeholder="2024" />
         </Field>
       )}
       <Field label="Комментарий" hint="Необязательно">
@@ -45,7 +45,9 @@ function validateMeta(meta) {
   if (meta.status === 'read') {
     const rating = Number(meta.rating);
     if (!Number.isInteger(rating) || rating < 1 || rating > 10) return 'Для прочитанной книги нужна оценка от 1 до 10';
-    if (!meta.read_date) return 'Для прочитанной книги нужна дата прочтения';
+    if (meta.read_date.trim() && !isPartialDate(meta.read_date.trim())) {
+      return 'Дата прочтения: ГГГГ, ГГГГ-ММ или ГГГГ-ММ-ДД';
+    }
   }
   return null;
 }
@@ -136,7 +138,7 @@ export function AddMyBookModal({ open, onClose, book, onSaved, genres = [], auth
     const payload = { status: meta.status };
     if (meta.status === 'read') {
       payload.rating = Number(meta.rating);
-      payload.read_date = meta.read_date;
+      payload.read_date = meta.read_date.trim();
     }
     if (meta.comment.trim()) payload.comment = meta.comment.trim();
 
@@ -151,9 +153,13 @@ export function AddMyBookModal({ open, onClose, book, onSaved, genres = [], auth
         setError(new Error('Укажите название книги'));
         return;
       }
+      if (newBook.release_date.trim() && !isPartialDate(newBook.release_date.trim())) {
+        setError(new Error('Дата издания: ГГГГ, ГГГГ-ММ или ГГГГ-ММ-ДД'));
+        return;
+      }
       const newPayload = {
         title: newBook.title.trim(),
-        release_date: newBook.release_date || null,
+        release_date: newBook.release_date.trim(),
         genre_ids: newBook.genreIds,
       };
       if (newBook.authorMode === 'new') {
@@ -325,8 +331,8 @@ export function AddMyBookModal({ open, onClose, book, onSaved, genres = [], auth
                     )}
                   </div>
                 </Field>
-                <Field label="Дата издания" hint="Необязательно">
-                  <Input type="date" value={newBook.release_date} onChange={setNewField('release_date')} />
+                <Field label="Дата издания" hint="ГГГГ, ГГГГ-ММ или ГГГГ-ММ-ДД">
+                  <Input value={newBook.release_date} onChange={setNewField('release_date')} placeholder="1869" />
                 </Field>
                 <Field label="Жанры">
                   <GenrePicker
@@ -359,7 +365,7 @@ export function EditMyBookModal({ open, onClose, record, onSaved }) {
     setMeta({
       status: record.status || 'want_to_read',
       rating: record.rating ?? '',
-      read_date: record.read_date ? formatDate(record.read_date) : '',
+      read_date: record.read_date ? dateInputValue(record.read_date, record.read_date_precision) : '',
       comment: record.comment || '',
     });
     setError(null);
@@ -378,7 +384,7 @@ export function EditMyBookModal({ open, onClose, record, onSaved }) {
     const payload = { status: meta.status };
     if (meta.status === 'read') {
       payload.rating = Number(meta.rating);
-      payload.read_date = meta.read_date;
+      payload.read_date = meta.read_date.trim();
     } else {
       payload.clear_rating = true;
       payload.clear_read_date = true;

@@ -105,18 +105,18 @@ func (r *userRepo) List(ctx context.Context, search string, page, limit int) ([]
 
 func (r *userBookRepo) Create(ctx context.Context, ub *models.UserBook) error {
 	const q = `
-		INSERT INTO user_books (id, user_id, book_id, status, rating, read_date, comment)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO user_books (id, user_id, book_id, status, rating, read_date, read_date_precision, comment)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		RETURNING created_at, updated_at`
 	return r.conn(ctx).QueryRow(ctx, q,
 		ub.ID, ub.UserID, ub.BookID, ub.Status,
-		ub.Rating, ub.ReadDate, ub.Comment,
+		ub.Rating, ub.ReadDate, ub.ReadDatePrecision, ub.Comment,
 	).Scan(&ub.CreatedAt, &ub.UpdatedAt)
 }
 
 func (r *userBookRepo) GetByID(ctx context.Context, id uuid.UUID) (*models.UserBook, error) {
 	const q = `
-		SELECT ub.id, ub.user_id, ub.book_id, ub.status, ub.rating, ub.read_date,
+		SELECT ub.id, ub.user_id, ub.book_id, ub.status, ub.rating, ub.read_date, ub.read_date_precision,
 		       ub.comment, ub.deleted_at, ub.created_at, ub.updated_at,
 		       b.id, b.title, b.author_id, b.release_date, b.created_by,
 		       b.deleted_at, b.created_at, b.updated_at,
@@ -133,11 +133,11 @@ func (r *userBookRepo) GetByID(ctx context.Context, id uuid.UUID) (*models.UserB
 func (r *userBookRepo) Update(ctx context.Context, ub *models.UserBook) error {
 	const q = `
 		UPDATE user_books
-		SET status = $2, rating = $3, read_date = $4, comment = $5
+		SET status = $2, rating = $3, read_date = $4, read_date_precision = $5, comment = $6
 		WHERE id = $1 AND deleted_at IS NULL
 		RETURNING updated_at`
 	return r.conn(ctx).QueryRow(ctx, q,
-		ub.ID, ub.Status, ub.Rating, ub.ReadDate, ub.Comment,
+		ub.ID, ub.Status, ub.Rating, ub.ReadDate, ub.ReadDatePrecision, ub.Comment,
 	).Scan(&ub.UpdatedAt)
 }
 
@@ -237,7 +237,7 @@ func (r *userBookRepo) List(ctx context.Context, f MyBooksFilter, page, limit in
 	}
 
 	listQ := `
-		SELECT ub.id, ub.user_id, ub.book_id, ub.status, ub.rating, ub.read_date,
+		SELECT ub.id, ub.user_id, ub.book_id, ub.status, ub.rating, ub.read_date, ub.read_date_precision,
 		       ub.comment, ub.deleted_at, ub.created_at, ub.updated_at,
 		       b.id, b.title, b.author_id, b.release_date, b.created_by,
 		       b.deleted_at, b.created_at, b.updated_at,
@@ -368,7 +368,7 @@ func (r *userBookRepo) scanUserBookRow(row db.RowScanner) (*models.UserBook, err
 		coverPath  *string
 	)
 	err := row.Scan(
-		&ub.ID, &ub.UserID, &ub.BookID, &ub.Status, &ub.Rating, &ub.ReadDate,
+		&ub.ID, &ub.UserID, &ub.BookID, &ub.Status, &ub.Rating, &ub.ReadDate, &ub.ReadDatePrecision,
 		&ub.Comment, &ub.DeletedAt, &ub.CreatedAt, &ub.UpdatedAt,
 		&ub.Book.ID, &ub.Book.Title, &ub.Book.AuthorID, &ub.Book.ReleaseDate, &ub.Book.CreatedBy,
 		&bDeletedAt, &ub.Book.CreatedAt, &ub.Book.UpdatedAt,

@@ -158,7 +158,7 @@ export default function StatsPage() {
                     <>
                       <p className="mt-1 text-sm font-medium text-slate-900">{book.title}</p>
                       <p className="text-xs text-slate-500">{book.author}</p>
-                      <p className="mt-1 text-xs text-slate-400">{formatDate(book.release_date)}</p>
+                      <p className="mt-1 text-xs text-slate-400">{formatDate(book.release_date, book.release_date_precision)}</p>
                     </>
                   ) : (
                     <p className="mt-1 text-sm text-slate-500">Нет данных</p>

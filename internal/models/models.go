@@ -36,6 +36,8 @@ type Author struct {
 	PhotoPath  *string    `json:"photo_path,omitempty"`
 	CreatedBy  *uuid.UUID `json:"created_by"`
 	DeletedAt  *time.Time `json:"-"`
+
+	BirthDatePrecision *string `json:"birth_date_precision,omitempty"`
 	BooksCount int        `json:"books_count,omitempty"`
 	CreatedAt  time.Time  `json:"created_at"`
 	UpdatedAt  time.Time  `json:"updated_at"`
@@ -50,6 +52,8 @@ type Book struct {
 	DeletedAt   *time.Time `json:"-"`
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
+
+	ReleaseDatePrecision *string `json:"release_date_precision,omitempty"`
 
 	Author     *Author `json:"author,omitempty"`
 	Genres     []Genre `json:"genres,omitempty"`
@@ -84,6 +88,8 @@ type UserBook struct {
 	DeletedAt *time.Time `json:"-"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
+
+	ReadDatePrecision *string `json:"read_date_precision,omitempty"`
 
 	Book *Book `json:"book,omitempty"`
 }

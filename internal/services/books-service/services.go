@@ -17,18 +17,21 @@ func (s *BookService) Create(ctx context.Context, actorID uuid.UUID, in CreateBo
 		return nil, apperr.Validation("Некорректное название",
 			map[string]any{"title": "required, max 255"})
 	}
+	dayPrecision := "day"
 	b := &models.Book{
-		ID:        uuid.New(),
-		Title:     in.Title,
-		AuthorID:  in.AuthorID,
-		CreatedBy: &actorID,
+		ID:                   uuid.New(),
+		Title:                in.Title,
+		AuthorID:             in.AuthorID,
+		CreatedBy:            &actorID,
+		ReleaseDatePrecision: &dayPrecision,
 	}
 	if in.ReleaseDate != nil && *in.ReleaseDate != "" {
-		t, err := shared.ParseDate(*in.ReleaseDate)
+		t, precision, err := shared.ParsePartialDate(*in.ReleaseDate)
 		if err != nil {
 			return nil, apperr.Validation("Некорректная дата выпуска", nil)
 		}
 		b.ReleaseDate = &t
+		b.ReleaseDatePrecision = &precision
 	}
 	if err := s.tx.WithTx(ctx, func(ctx context.Context) error {
 		if err := s.books.Create(ctx, b); err != nil {
@@ -65,13 +68,16 @@ func (s *BookService) Update(ctx context.Context, id uuid.UUID, in UpdateBookInp
 	}
 	if in.ReleaseDate != nil {
 		if *in.ReleaseDate == "" {
+			day := "day"
 			b.ReleaseDate = nil
+			b.ReleaseDatePrecision = &day
 		} else {
-			t, err := shared.ParseDate(*in.ReleaseDate)
+			t, precision, err := shared.ParsePartialDate(*in.ReleaseDate)
 			if err != nil {
 				return nil, apperr.Validation("Некорректная дата", nil)
 			}
 			b.ReleaseDate = &t
+			b.ReleaseDatePrecision = &precision
 		}
 	}
 	if err := s.tx.WithTx(ctx, func(ctx context.Context) error {

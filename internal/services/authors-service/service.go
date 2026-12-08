@@ -27,12 +27,13 @@ func (s *AuthorService) Create(ctx context.Context, actorID uuid.UUID, in Create
 		CreatedBy:  &actorID,
 	}
 	if in.BirthDate != nil && *in.BirthDate != "" {
-		t, err := shared.ParseDate(*in.BirthDate)
+		t, precision, err := shared.ParsePartialDate(*in.BirthDate)
 		if err != nil {
 			return nil, apperr.Validation("Некорректная дата",
-				map[string]any{"birth_date": "YYYY-MM-DD"})
+				map[string]any{"birth_date": "YYYY | YYYY-MM | YYYY-MM-DD"})
 		}
 		a.BirthDate = &t
+		a.BirthDatePrecision = &precision
 	}
 	if err := s.authors.Create(ctx, a); err != nil {
 		return nil, errorsservice.MapDBError(err, nil)
@@ -78,12 +79,14 @@ func (s *AuthorService) Update(ctx context.Context, id uuid.UUID, in CreateAutho
 	if in.BirthDate != nil {
 		if *in.BirthDate == "" {
 			a.BirthDate = nil
+			a.BirthDatePrecision = nil
 		} else {
-			t, err := shared.ParseDate(*in.BirthDate)
+			t, precision, err := shared.ParsePartialDate(*in.BirthDate)
 			if err != nil {
 				return nil, apperr.Validation("Некорректная дата", nil)
 			}
 			a.BirthDate = &t
+			a.BirthDatePrecision = &precision
 		}
 	}
 	if err := s.authors.Update(ctx, a); err != nil {

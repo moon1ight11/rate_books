@@ -28,9 +28,24 @@ export function statusLabel(status) {
   return STATUS_LABELS[status] || status || '—';
 }
 
-export function formatDate(value) {
+export function formatDate(value, precision) {
   if (!value) return '—';
-  return String(value).slice(0, 10);
+  const s = String(value);
+  if (precision === 'year') return `${s.slice(0, 4)} г.`;
+  if (precision === 'month') return `${s.slice(5, 7)}.${s.slice(0, 4)}`;
+  return s.slice(0, 10);
+}
+
+export function dateInputValue(value, precision) {
+  if (!value) return '';
+  const s = String(value);
+  if (precision === 'year') return s.slice(0, 4);
+  if (precision === 'month') return s.slice(0, 7);
+  return s.slice(0, 10);
+}
+
+export function isPartialDate(value) {
+  return /^\d{4}(-\d{2}(-\d{2})?)?$/.test(value);
 }
 
 export function formatDateTime(value) {
