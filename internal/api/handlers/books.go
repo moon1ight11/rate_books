@@ -42,15 +42,13 @@ func parseGenreIDs(ids []string) ([]uuid.UUID, error) {
 // @Param        search     query     string  false  "Поиск по названию"
 // @Param        author_id  query     string  false  "UUID автора"
 // @Param        genre_id   query     string  false  "UUID жанра"
-// @Param        scope      query     string  false  "all — все книги (только для админа)"
 // @Param        page       query     int     false  "Номер страницы"
 // @Param        limit      query     int     false  "Размер страницы (1-100)"
 // @Success      200        {object}  BookListResponse
 // @Failure      401        {object}  ErrorResponse
 // @Router       /api/books [get]
 func (h *BookHandler) List(w http.ResponseWriter, r *http.Request) {
-	u, _ := middlewares.UserFromCtx(r.Context())
-	f := books.BookFilter{Search: r.URL.Query().Get("search")}
+	f := books.BookFilter{Search: r.URL.Query().Get("search"), ScopeAll: true}
 	if s := r.URL.Query().Get("author_id"); s != "" {
 		id, err := uuid.Parse(s)
 		if err == nil {
@@ -62,11 +60,6 @@ func (h *BookHandler) List(w http.ResponseWriter, r *http.Request) {
 		if err == nil {
 			f.GenreID = &id
 		}
-	}
-	if r.URL.Query().Get("scope") == "all" && u.IsAdmin {
-		f.ScopeAll = true
-	} else if !u.IsAdmin {
-		f.VisibleToUserID = &u.ID
 	}
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
@@ -132,13 +125,12 @@ func (h *BookHandler) Create(w http.ResponseWriter, r *http.Request) {
 // @Failure      404  {object}  ErrorResponse
 // @Router       /api/books/{id} [get]
 func (h *BookHandler) Get(w http.ResponseWriter, r *http.Request) {
-	u, _ := middlewares.UserFromCtx(r.Context())
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		WriteErr(w, apperr.Validation("Некорректный id", nil))
 		return
 	}
-	b, err := h.books.Get(r.Context(), id, u.ID, u.IsAdmin)
+	b, err := h.books.Get(r.Context(), id)
 	if err != nil {
 		WriteErr(w, err)
 		return

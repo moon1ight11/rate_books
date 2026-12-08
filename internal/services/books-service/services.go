@@ -5,7 +5,6 @@ import (
 	"rate_books/internal/apperr"
 	"rate_books/internal/models"
 	"rate_books/internal/repos/books"
-	"rate_books/internal/repos/users"
 	errorsservice "rate_books/internal/services/errors-service"
 	"rate_books/internal/services/shared"
 	"rate_books/pkg/logger"
@@ -42,25 +41,12 @@ func (s *BookService) Create(ctx context.Context, actorID uuid.UUID, in CreateBo
 	return b, nil
 }
 
-func (s *BookService) Get(ctx context.Context, id uuid.UUID, userID uuid.UUID, isAdmin bool) (*models.Book, error) {
+func (s *BookService) Get(ctx context.Context, id uuid.UUID) (*models.Book, error) {
 	b, err := s.books.GetByID(ctx, id)
 	if err != nil {
 		return nil, errorsservice.MapDBError(err, nil)
 	}
-	if !isAdmin {
-		if !s.userHasBook(ctx, userID, id) {
-			return nil, apperr.NotFound("Книга не найдена")
-		}
-	}
 	return b, nil
-}
-
-func (s *BookService) userHasBook(ctx context.Context, userID, bookID uuid.UUID) bool {
-	_, total, err := s.ub.List(ctx, users.MyBooksFilter{
-		UserID: userID,
-		BookID: &bookID,
-	}, 1, 1)
-	return err == nil && total > 0
 }
 
 func (s *BookService) Update(ctx context.Context, id uuid.UUID, in UpdateBookInput) (*models.Book, error) {
