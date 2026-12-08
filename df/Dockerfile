@@ -27,7 +27,7 @@ WORKDIR /app
 
 COPY --from=builder /out/ratebooks /app/ratebooks
 
-RUN mkdir -p /app/uploads/covers /app/logs \
+RUN mkdir -p /app/uploads/covers /app/uploads/authors /app/logs \
     && chown -R app:app /app
 
 USER app
@@ -35,6 +35,7 @@ USER app
 ENV ENV=production \
     BACKEND_PORT=8080 \
     UPLOAD_DIR=/app/uploads/covers \
+    AUTHOR_PHOTO_DIR=/app/uploads/authors \
     LOG_FILE=/app/logs/app.log
 
 EXPOSE 8080

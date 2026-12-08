@@ -19,7 +19,7 @@ services:
   app:
     build:
       context: .
-      dockerfile: df./Dockerfile
+      dockerfile: df/Dockerfile
     depends_on:
       postgres:
         condition: service_healthy
