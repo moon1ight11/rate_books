@@ -1,5 +1,30 @@
+# ---------- local environment & secrets ----------
+.env
+.env.*
+!.env.example
 config.yaml
+config.yml
 
+# ---------- build artifacts ----------
+/ratebooks
+/ratebooks.exe
+/bin/
+/dist/
+
+# ---------- Go ----------
+*.test
+*.out
+coverage.*
+vendor/
+
+# ---------- runtime data ----------
 temp_files/
 logs/
+uploads/
 *.log
+
+# ---------- editors / OS ----------
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
