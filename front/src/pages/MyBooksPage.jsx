@@ -19,6 +19,7 @@ import {
 import {
   authorName,
   coverUrl,
+  cx,
   formatDate,
   plural,
   SORT_OPTIONS,
@@ -54,6 +55,7 @@ export default function MyBooksPage() {
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     api.genres.list().then((res) => setGenres(res?.items || [])).catch(() => {});
@@ -136,7 +138,16 @@ export default function MyBooksPage() {
       />
 
       <div className="mb-4 space-y-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((open) => !open)}
+          className="flex w-full items-center justify-between text-sm font-medium text-indigo-600 md:hidden"
+          aria-expanded={filtersOpen}
+        >
+          Фильтры
+          <span aria-hidden="true">{filtersOpen ? '−' : '+'}</span>
+        </button>
+        <div className={cx('gap-3 sm:grid-cols-2 lg:grid-cols-4', filtersOpen ? 'grid' : 'hidden md:grid')}>
           <Field label="Поиск">
             <Input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Название книги" />
           </Field>

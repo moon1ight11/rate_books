@@ -15,7 +15,7 @@ import {
   Pagination,
   Select,
 } from '../components/ui';
-import { authorName, plural } from '../lib/utils';
+import { authorName, cx, plural } from '../lib/utils';
 
 const LIMIT = 12;
 
@@ -33,6 +33,7 @@ export default function BooksPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     api.genres.list().then((res) => setGenres(res?.items || [])).catch(() => {});
@@ -96,8 +97,18 @@ export default function BooksPage() {
         }
       />
 
-      <div className="mb-5 grid gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:grid-cols-3">
-        <Field label="Поиск">
+      <div className="mb-5 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((open) => !open)}
+          className="flex w-full items-center justify-between text-sm font-medium text-indigo-600 md:hidden"
+          aria-expanded={filtersOpen}
+        >
+          Фильтры
+          <span aria-hidden="true">{filtersOpen ? '−' : '+'}</span>
+        </button>
+        <div className={cx('gap-3 sm:grid-cols-3', filtersOpen ? 'mt-3 grid' : 'mt-3 hidden md:grid')}>
+          <Field label="Поиск">
           <Input
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
@@ -136,6 +147,7 @@ export default function BooksPage() {
             ))}
           </Select>
         </Field>
+        </div>
       </div>
 
       <ErrorBanner error={error} onRetry={load} className="mb-5" />

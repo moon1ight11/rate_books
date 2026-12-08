@@ -166,7 +166,7 @@ export default function AdminPage() {
       <section className="mt-8">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Пользователи</h2>
-          <div className="w-64">
+          <div className="w-full sm:w-64">
             <Input
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
@@ -182,7 +182,7 @@ export default function AdminPage() {
         ) : users.items.length === 0 ? (
           <EmptyState title="Пользователи не найдены" />
         ) : (
-          <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+          <div className="hidden overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 md:block">
             <table className="min-w-full divide-y divide-slate-100 text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
@@ -211,6 +211,26 @@ export default function AdminPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {!usersLoading && users.items.length > 0 && (
+          <div className="space-y-3 md:hidden">
+            {users.items.map((user) => (
+              <div key={user.id} className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-slate-900">{user.username}</p>
+                    <p className="truncate text-sm text-slate-600">{user.email}</p>
+                  </div>
+                  {user.is_admin ? <Badge tone="amber">admin</Badge> : <Badge>user</Badge>}
+                </div>
+                <p className="mt-2 text-xs text-slate-400">Создан: {formatDateTime(user.created_at)}</p>
+                <Button variant="ghost" size="sm" className="mt-2" onClick={() => setDeletingUser(user)}>
+                  Удалить
+                </Button>
+              </div>
+            ))}
           </div>
         )}
 

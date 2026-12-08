@@ -1,11 +1,79 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: "Cormorant", "PT Serif", Georgia, serif;
+  --font-body: "PT Serif", Georgia, serif;
+
+  --color-white: #fff8f0;
+  --color-paper: #f5e6c8;
+  --color-paper-dark: #e8d5b0;
+
+  --color-slate-50: #f9f1e2;
+  --color-slate-100: #f1e3c9;
+  --color-slate-200: #e3d1ae;
+  --color-slate-300: #d2ba90;
+  --color-slate-400: #a98d65;
+  --color-slate-500: #8a6e46;
+  --color-slate-600: #6f5533;
+  --color-slate-700: #57402a;
+  --color-slate-800: #473327;
+  --color-slate-900: #3e2723;
+
+  --color-indigo-50: #f6ece0;
+  --color-indigo-100: #ecdbc4;
+  --color-indigo-200: #ddc2a0;
+  --color-indigo-300: #c9a273;
+  --color-indigo-400: #b6844c;
+  --color-indigo-500: #a0522d;
+  --color-indigo-600: #8b6914;
+  --color-indigo-700: #654321;
+  --color-indigo-800: #52351a;
+  --color-indigo-900: #3f2914;
+
+  --color-rose-50: #f9e7e5;
+  --color-rose-100: #f3d2cf;
+  --color-rose-200: #e9b3ae;
+  --color-rose-300: #dc8c85;
+  --color-rose-400: #cc625a;
+  --color-rose-500: #c0433b;
+  --color-rose-600: #b22222;
+  --color-rose-700: #8f1b1b;
+
+  --color-emerald-50: #eef3e4;
+  --color-emerald-100: #dde8c8;
+  --color-emerald-600: #4a7c2f;
+  --color-emerald-700: #3d6627;
+
+  --color-amber-50: #fbf1d9;
+  --color-amber-100: #f6e3b8;
+  --color-amber-200: #eed08a;
+  --color-amber-700: #8a6414;
+
+  --shadow-sm: 0 1px 2px rgba(62, 39, 35, 0.1), 0 1px 1px rgba(62, 39, 35, 0.06);
+  --shadow-lg: 0 10px 25px rgba(62, 39, 35, 0.15);
+  --shadow-xl: 0 20px 45px rgba(62, 39, 35, 0.22);
+}
+
 @layer base {
   html {
     color-scheme: light;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    font-family: var(--font-body);
+    background-color: var(--color-paper);
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(255, 248, 240, 0.85), transparent 45%),
+      radial-gradient(circle at 85% 8%, rgba(139, 105, 20, 0.12), transparent 42%),
+      repeating-linear-gradient(0deg, rgba(101, 67, 33, 0.03) 0 1px, transparent 1px 3px);
+    @apply text-slate-900 antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
   }
 }
