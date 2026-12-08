@@ -6,7 +6,7 @@ import { cx } from '../lib/utils';
 
 const LINKS = [
   { to: '/', label: 'Каталог', end: true },
-  { to: '/my-books', label: 'Мои книги' },
+  { to: '/my-books', label: 'Мои книги', end: true },
   { to: '/my-books/stats', label: 'Статистика' },
   { to: '/authors', label: 'Авторы' },
   { to: '/genres', label: 'Жанры' },
@@ -88,10 +88,6 @@ export default function Layout() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <Outlet />
       </main>
-
-      <footer className="border-t border-slate-200 py-4 text-center text-xs text-slate-400">
-        Rate Books · API {window.location.hostname}
-      </footer>
     </div>
   );
 }

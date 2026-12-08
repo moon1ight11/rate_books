@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { authorName, coverUrl, formatYear, plural } from '../lib/utils';
 import { Badge } from './ui';
 
-export default function BookCard({ book }) {
+export default function BookCard({ book, author }) {
   return (
     <Link
       to={`/books/${book.id}`}
@@ -20,7 +20,7 @@ export default function BookCard({ book }) {
       />
       <div className="flex min-w-0 flex-col">
         <h3 className="line-clamp-2 font-semibold text-slate-900 group-hover:text-indigo-700">{book.title}</h3>
-        <p className="mt-1 text-sm text-slate-500">{authorName(book.author)}</p>
+        <p className="mt-1 text-sm text-slate-500">{authorName(book.author || author)}</p>
         <p className="mt-1 text-xs text-slate-400">
           {book.release_date ? `${formatYear(book.release_date)} г.` : 'Дата издания неизвестна'}
         </p>

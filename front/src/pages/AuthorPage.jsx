@@ -115,7 +115,7 @@ export default function AuthorPage() {
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {books.items.map((book) => (
-              <BookCard key={book.id} book={book} />
+              <BookCard key={book.id} book={book} author={author} />
             ))}
           </div>
           <Pagination page={books.page || page} limit={books.limit || LIMIT} total={books.total} onChange={setPage} />
