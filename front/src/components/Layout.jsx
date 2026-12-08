@@ -32,7 +32,7 @@ function Logo() {
         aria-hidden="true"
         className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-700 font-serif text-lg font-bold text-white"
       >
-        Ѣ
+        ѣ
       </span>
       <span className="font-display text-xl font-semibold tracking-wide">Rate Books</span>
     </>

@@ -34,7 +34,7 @@ export default function LoginPage() {
             className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-indigo-700 font-serif text-3xl font-bold text-white"
             aria-hidden="true"
           >
-            Ѣ
+            ѣ
           </span>
           <h1 className="mt-3 font-display text-3xl font-semibold text-slate-900">Rate Books</h1>
           <p className="text-sm text-slate-500">Дневник прочитанных книг и оценок</p>
