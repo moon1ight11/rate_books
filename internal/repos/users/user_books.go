@@ -31,6 +31,7 @@ type UserBookRepo interface {
 	Update(ctx context.Context, ub *models.UserBook) error
 	SoftDelete(ctx context.Context, id uuid.UUID) error
 	List(ctx context.Context, f MyBooksFilter, page, limit int) ([]*models.UserBook, int, error)
+	GetByUserAndBook(ctx context.Context, userID, bookID uuid.UUID) (*models.UserBook, error)
 
 	SoftDeleteByBook(ctx context.Context, bookID uuid.UUID) error
 	SoftDeleteByAuthor(ctx context.Context, authorID uuid.UUID) error

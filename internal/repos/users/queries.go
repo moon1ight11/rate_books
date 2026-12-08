@@ -133,12 +133,27 @@ func (r *userBookRepo) GetByID(ctx context.Context, id uuid.UUID) (*models.UserB
 func (r *userBookRepo) Update(ctx context.Context, ub *models.UserBook) error {
 	const q = `
 		UPDATE user_books
-		SET status = $2, rating = $3, read_date = $4, read_date_precision = $5, comment = $6
-		WHERE id = $1 AND deleted_at IS NULL
+		SET status = $2, rating = $3, read_date = $4, read_date_precision = $5, comment = $6, deleted_at = NULL
+		WHERE id = $1
 		RETURNING updated_at`
 	return r.conn(ctx).QueryRow(ctx, q,
 		ub.ID, ub.Status, ub.Rating, ub.ReadDate, ub.ReadDatePrecision, ub.Comment,
 	).Scan(&ub.UpdatedAt)
+}
+
+func (r *userBookRepo) GetByUserAndBook(ctx context.Context, userID, bookID uuid.UUID) (*models.UserBook, error) {
+	const q = `SELECT id, user_id, book_id, status, rating, read_date, read_date_precision,
+	                  comment, deleted_at, created_at, updated_at
+	           FROM user_books WHERE user_id = $1 AND book_id = $2`
+	ub := &models.UserBook{}
+	err := r.conn(ctx).QueryRow(ctx, q, userID, bookID).Scan(
+		&ub.ID, &ub.UserID, &ub.BookID, &ub.Status, &ub.Rating, &ub.ReadDate, &ub.ReadDatePrecision,
+		&ub.Comment, &ub.DeletedAt, &ub.CreatedAt, &ub.UpdatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, db.ErrNotFound
+	}
+	return ub, err
 }
 
 func (r *userBookRepo) SoftDelete(ctx context.Context, id uuid.UUID) error {

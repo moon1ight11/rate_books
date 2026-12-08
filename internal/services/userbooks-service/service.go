@@ -2,8 +2,10 @@ package userbooksservice
 
 import (
 	"context"
+	"errors"
 	"rate_books/internal/apperr"
 	"rate_books/internal/models"
+	"rate_books/internal/repos/db"
 	"rate_books/internal/repos/stats"
 	"rate_books/internal/repos/users"
 	errorsservice "rate_books/internal/services/errors-service"
@@ -99,20 +101,37 @@ func (s *UserBookService) Add(ctx context.Context, userID uuid.UUID, in AddMyBoo
 			bookID = b.ID
 		}
 
-		// user_books
+		// user_books: если запись уже есть (включая мягко удалённую) — обновляем статус и поля
 		ub := &models.UserBook{
-			ID:     uuid.New(),
 			UserID: userID,
 			BookID: bookID,
 			Status: in.Status,
 		}
 		applyStatusFields(ub, in.Status, in.Rating, in.ReadDate, in.Comment)
-		if err := s.ub.Create(ctx, ub); err != nil {
-			return errorsservice.MapDBError(err, map[string]string{
-				"user_books_user_id_book_id_key": "Книга уже в вашей библиотеке",
-			})
+
+		existing, err := s.ub.GetByUserAndBook(ctx, userID, bookID)
+		switch {
+		case err == nil:
+			existing.Status = ub.Status
+			existing.Rating = ub.Rating
+			existing.ReadDate = ub.ReadDate
+			existing.ReadDatePrecision = ub.ReadDatePrecision
+			existing.Comment = ub.Comment
+			if err := s.ub.Update(ctx, existing); err != nil {
+				return errorsservice.MapDBError(err, nil)
+			}
+			created = existing
+		case errors.Is(err, db.ErrNotFound):
+			ub.ID = uuid.New()
+			if err := s.ub.Create(ctx, ub); err != nil {
+				return errorsservice.MapDBError(err, map[string]string{
+					"user_books_user_id_book_id_key": "Книга уже в вашей библиотеке",
+				})
+			}
+			created = ub
+		default:
+			return errorsservice.MapDBError(err, nil)
 		}
-		created = ub
 		return nil
 	})
 	if err != nil {
