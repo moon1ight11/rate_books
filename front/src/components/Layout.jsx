@@ -32,9 +32,15 @@ function Logo() {
         aria-hidden="true"
         className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-700 font-serif text-lg font-bold text-white"
       >
-        ѣ
+        <img
+          src="/favicon.svg"
+          alt=""
+          className="h-5 w-5 object-contain"
+        />
       </span>
-      <span className="font-display text-xl font-semibold tracking-wide">Rate Books</span>
+      <span className="font-display text-xl font-semibold tracking-wide">
+        Rate Books
+      </span>
     </>
   );
 }
