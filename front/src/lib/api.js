@@ -134,6 +134,9 @@ export const api = {
   },
   covers: {
     get: (bookId) => request(`/api/covers/${bookId}`),
+    candidates: (bookId) => request(`/api/covers/${bookId}/candidates`),
+    selectCandidate: (bookId, idx) =>
+      request(`/api/covers/${bookId}/candidates/${idx}/select`, { method: 'POST' }),
     upload: (bookId, file) => {
       const form = new FormData();
       form.append('file', file);

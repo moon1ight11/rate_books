@@ -82,3 +82,39 @@ func (s *CoverService) SaveWorkerResult(ctx context.Context, bookID uuid.UUID, j
 		Source:   source,
 	})
 }
+
+func (s *CoverService) ListCandidates(ctx context.Context, bookID uuid.UUID) ([]models.CoverCandidate, error) {
+	if _, err := s.books.GetByID(ctx, bookID); err != nil {
+		return nil, errorsservice.MapDBError(err, nil)
+	}
+	cands, err := s.covers.ListCandidates(ctx, bookID)
+	if err != nil {
+		return nil, errorsservice.MapDBError(err, nil)
+	}
+	return cands, nil
+}
+
+func (s *CoverService) SelectCandidate(ctx context.Context, bookID uuid.UUID, idx int) (*models.Cover, error) {
+	if _, err := s.books.GetByID(ctx, bookID); err != nil {
+		return nil, errorsservice.MapDBError(err, nil)
+	}
+	cands, err := s.covers.ListCandidates(ctx, bookID)
+	if err != nil {
+		return nil, errorsservice.MapDBError(err, nil)
+	}
+	var chosen *models.CoverCandidate
+	for i := range cands {
+		if cands[i].Idx == idx {
+			chosen = &cands[i]
+			break
+		}
+	}
+	if chosen == nil {
+		return nil, apperr.NotFound("Вариант обложки не найден")
+	}
+	c := &models.Cover{BookID: bookID, FilePath: chosen.FilePath, Source: chosen.Source}
+	if err := s.covers.Upsert(ctx, c); err != nil {
+		return nil, errorsservice.MapDBError(err, nil)
+	}
+	return c, nil
+}

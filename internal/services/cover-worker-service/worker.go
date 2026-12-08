@@ -2,7 +2,6 @@ package coverworkerservice
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -121,40 +120,57 @@ func (w *Worker) process(t Task) {
 	}
 
 	start := time.Now()
-	imgURL, source, err := w.findCover(ctx, t)
-	if err != nil {
+	candidates := w.findCovers(ctx, t)
+	if len(candidates) == 0 {
 		logger.With("component", "coverworker").Warn("cover not found",
-			"book_id", t.BookID.String(), "err", err.Error())
+			"book_id", t.BookID.String())
 		w.scheduleRetry(t)
 		return
 	}
 
-	bytes, err := w.download(ctx, imgURL)
-	if err != nil {
-		logger.With("component", "coverworker").Error("download failed",
-			"book_id", t.BookID.String(), "err", err.Error())
-		w.scheduleRetry(t)
-		return
-	}
-
-	jpegBytes, err := resizeToJPEG(bytes)
-	if err != nil {
-		logger.With("component", "coverworker").Error("resize failed",
-			"book_id", t.BookID.String(), "err", err.Error())
-		w.scheduleRetry(t)
-		return
-	}
-
-	fname := t.BookID.String() + ".jpg"
-	full := filepath.Join(w.cfg.UploadDir, fname)
 	if err := os.MkdirAll(w.cfg.UploadDir, 0o755); err != nil {
 		logger.With("component", "coverworker").Error("create upload dir failed",
 			"book_id", t.BookID.String(), "err", err.Error())
 		w.scheduleRetry(t)
 		return
 	}
-	if err := os.WriteFile(full, jpegBytes, 0o644); err != nil {
-		logger.With("component", "coverworker").Error("write file failed",
+
+	var saved []models.CoverCandidate
+	for _, cand := range candidates {
+		raw, err := w.download(ctx, cand.URL)
+		if err != nil {
+			logger.With("component", "coverworker").Warn("download failed",
+				"book_id", t.BookID.String(), "err", err.Error())
+			continue
+		}
+		jpegBytes, err := resizeToJPEG(raw)
+		if err != nil {
+			logger.With("component", "coverworker").Warn("resize failed",
+				"book_id", t.BookID.String(), "err", err.Error())
+			continue
+		}
+		fname := fmt.Sprintf("%s-c%d.jpg", t.BookID.String(), len(saved))
+		if err := os.WriteFile(filepath.Join(w.cfg.UploadDir, fname), jpegBytes, 0o644); err != nil {
+			logger.With("component", "coverworker").Error("write file failed",
+				"book_id", t.BookID.String(), "err", err.Error())
+			continue
+		}
+		saved = append(saved, models.CoverCandidate{
+			BookID:   t.BookID,
+			Idx:      len(saved),
+			FilePath: "/uploads/covers/" + fname,
+			Source:   cand.Source,
+		})
+	}
+	if len(saved) == 0 {
+		logger.With("component", "coverworker").Warn("no cover candidates saved",
+			"book_id", t.BookID.String())
+		w.scheduleRetry(t)
+		return
+	}
+
+	if err := w.covers.ReplaceCandidates(ctx, t.BookID, saved); err != nil {
+		logger.With("component", "coverworker").Error("save candidates failed",
 			"book_id", t.BookID.String(), "err", err.Error())
 		w.scheduleRetry(t)
 		return
@@ -162,8 +178,8 @@ func (w *Worker) process(t Task) {
 
 	if err := w.covers.Upsert(ctx, &models.Cover{
 		BookID:   t.BookID,
-		FilePath: "/uploads/covers/" + fname,
-		Source:   source,
+		FilePath: saved[0].FilePath,
+		Source:   saved[0].Source,
 	}); err != nil {
 		logger.With("component", "coverworker").Error("upsert cover failed",
 			"book_id", t.BookID.String(), "err", err.Error())
@@ -172,7 +188,8 @@ func (w *Worker) process(t Task) {
 	}
 
 	logger.With("component", "coverworker").Info("cover saved",
-		"book_id", t.BookID.String(), "source", source,
+		"book_id", t.BookID.String(), "source", saved[0].Source,
+		"candidates", len(saved),
 		"duration_ms", time.Since(start).Milliseconds())
 }
 
@@ -198,17 +215,33 @@ func (w *Worker) setPlaceholder(ctx context.Context, bookID uuid.UUID) {
 
 // ---- поиск ----
 
-func (w *Worker) findCover(ctx context.Context, t Task) (imgURL, source string, err error) {
-	if u, ok := w.fromOpenLibrary(ctx, t); ok {
-		return u, "auto", nil
-	}
-	if u, ok := w.fromGoogleBooks(ctx, t); ok {
-		return u, "auto", nil
-	}
-	return "", "", errors.New("not found")
+const maxCoverCandidates = 4
+
+type coverCandidate struct {
+	URL    string
+	Source string
 }
 
-func (w *Worker) fromOpenLibrary(ctx context.Context, t Task) (string, bool) {
+func (w *Worker) findCovers(ctx context.Context, t Task) []coverCandidate {
+	var out []coverCandidate
+	seen := make(map[string]bool)
+	add := func(u string) {
+		if u == "" || seen[u] || len(out) >= maxCoverCandidates {
+			return
+		}
+		seen[u] = true
+		out = append(out, coverCandidate{URL: u, Source: "auto"})
+	}
+	for _, u := range w.openLibraryCovers(ctx, t) {
+		add(u)
+	}
+	for _, u := range w.googleBooksCovers(ctx, t) {
+		add(u)
+	}
+	return out
+}
+
+func (w *Worker) openLibraryCovers(ctx context.Context, t Task) []string {
 	w.waitRate()
 	q := url.Values{}
 	q.Set("title", t.Title)
@@ -218,11 +251,11 @@ func (w *Worker) fromOpenLibrary(ctx context.Context, t Task) (string, bool) {
 		w.cfg.OpenLibraryBase+"/search.json?"+q.Encode(), nil)
 	resp, err := w.httpc.Do(req)
 	if err != nil {
-		return "", false
+		return nil
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", false
+		return nil
 	}
 
 	var body struct {
@@ -231,17 +264,18 @@ func (w *Worker) fromOpenLibrary(ctx context.Context, t Task) (string, bool) {
 		} `json:"docs"`
 	}
 	if err := jsonDecode(resp.Body, &body); err != nil {
-		return "", false
+		return nil
 	}
+	var out []string
 	for _, d := range body.Docs {
 		if d.CoverI != 0 {
-			return fmt.Sprintf("https://covers.openlibrary.org/b/id/%d-L.jpg", d.CoverI), true
+			out = append(out, fmt.Sprintf("https://covers.openlibrary.org/b/id/%d-L.jpg", d.CoverI))
 		}
 	}
-	return "", false
+	return out
 }
 
-func (w *Worker) fromGoogleBooks(ctx context.Context, t Task) (string, bool) {
+func (w *Worker) googleBooksCovers(ctx context.Context, t Task) []string {
 	w.waitRate()
 	q := url.Values{}
 	q.Set("q", fmt.Sprintf("intitle:%s+inauthor:%s", t.Title, t.AuthorLast))
@@ -252,11 +286,11 @@ func (w *Worker) fromGoogleBooks(ctx context.Context, t Task) (string, bool) {
 		"https://www.googleapis.com/books/v1/volumes?"+q.Encode(), nil)
 	resp, err := w.httpc.Do(req)
 	if err != nil {
-		return "", false
+		return nil
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", false
+		return nil
 	}
 
 	var body struct {
@@ -269,16 +303,15 @@ func (w *Worker) fromGoogleBooks(ctx context.Context, t Task) (string, bool) {
 		} `json:"items"`
 	}
 	if err := jsonDecode(resp.Body, &body); err != nil {
-		return "", false
+		return nil
 	}
+	var out []string
 	for _, it := range body.Items {
-		u := it.VolumeInfo.ImageLinks.Thumbnail
-		if u != "" {
-			u = replaceHTTP(u)
-			return u, true
+		if u := it.VolumeInfo.ImageLinks.Thumbnail; u != "" {
+			out = append(out, replaceHTTP(u))
 		}
 	}
-	return "", false
+	return out
 }
 
 func (w *Worker) download(ctx context.Context, u string) ([]byte, error) {

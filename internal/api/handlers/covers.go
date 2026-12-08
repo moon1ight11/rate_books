@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"rate_books/internal/apperr"
 	coversservice "rate_books/internal/services/covers-service"
+	"strconv"
 
 	"github.com/disintegration/imaging"
 	"github.com/go-chi/chi/v5"
@@ -15,6 +16,64 @@ import (
 )
 
 type CoverHandler struct{ covers *coversservice.CoverService }
+
+// Candidates возвращает варианты обложки книги.
+//
+// @Summary      Варианты обложки
+// @Tags         Covers
+// @Produce      json
+// @Security     CookieAuth
+// @Param        book_id  path      string  true  "UUID книги"
+// @Success      200      {object}  CoverCandidatesResponse
+// @Failure      400      {object}  ErrorResponse
+// @Failure      404      {object}  ErrorResponse
+// @Router       /api/covers/{book_id}/candidates [get]
+func (h *CoverHandler) Candidates(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "book_id"))
+	if err != nil {
+		WriteErr(w, apperr.Validation("Некорректный book_id", nil))
+		return
+	}
+	items, err := h.covers.ListCandidates(r.Context(), id)
+	if err != nil {
+		WriteErr(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+// SelectCandidate делает выбранный вариант текущей обложкой (только администратор).
+//
+// @Summary      Выбрать вариант обложки
+// @Tags         Admin
+// @Produce      json
+// @Security     CookieAuth
+// @Param        X-CSRF-Token  header  string  true  "CSRF-токен"
+// @Param        book_id       path    string  true  "UUID книги"
+// @Param        idx           path    int     true  "Индекс варианта"
+// @Success      200  {object}  Cover
+// @Failure      400  {object}  ErrorResponse
+// @Failure      403  {object}  ErrorResponse
+// @Failure      404  {object}  ErrorResponse
+// @Router       /api/covers/{book_id}/candidates/{idx}/select [post]
+func (h *CoverHandler) SelectCandidate(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "book_id"))
+	if err != nil {
+		WriteErr(w, apperr.Validation("Некорректный book_id", nil))
+		return
+	}
+	idx, err := strconv.Atoi(chi.URLParam(r, "idx"))
+	if err != nil || idx < 0 {
+		WriteErr(w, apperr.Validation("Некорректный idx", nil))
+		return
+	}
+	c, err := h.covers.SelectCandidate(r.Context(), id, idx)
+	if err != nil {
+		WriteErr(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, c)
+}
 
 // Get возвращает метаданные обложки книги.
 //

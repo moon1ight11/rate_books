@@ -78,6 +78,7 @@ func New(d Deps) http.Handler {
 		r.Post("/genres", d.Handlers.Genres.Create)
 
 		r.Get("/covers/{book_id}", d.Handlers.Covers.Get)
+		r.Get("/covers/{book_id}/candidates", d.Handlers.Covers.Candidates)
 
 		r.Group(func(r chi.Router) {
 			r.Use(middlewares.RequireAdmin)
@@ -99,6 +100,7 @@ func New(d Deps) http.Handler {
 
 			r.Post("/covers/{book_id}", d.Handlers.Covers.Upload)
 			r.Delete("/covers/{book_id}", d.Handlers.Covers.Delete)
+			r.Post("/covers/{book_id}/candidates/{idx}/select", d.Handlers.Covers.SelectCandidate)
 
 			r.Get("/admin/stats", d.Handlers.Admin.Stats)
 		})

@@ -6,7 +6,7 @@ import BookForm from '../components/BookForm';
 import { AddMyBookModal } from '../components/MyBookForm';
 import { useToast } from '../components/Toast';
 import { Badge, Button, ConfirmModal, ErrorBanner, Loading, PageHeader } from '../components/ui';
-import { authorName, coverUrl, formatDate, formatDateTime, plural } from '../lib/utils';
+import { authorName, coverUrl, cx, formatDate, formatDateTime, plural } from '../lib/utils';
 
 export default function BookPage() {
   const { id } = useParams();
@@ -25,6 +25,7 @@ export default function BookPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteCoverOpen, setDeleteCoverOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [candidates, setCandidates] = useState([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -51,6 +52,30 @@ export default function BookPage() {
       .then((res) => setAuthors(res?.items || []))
       .catch(() => {});
   }, [user?.is_admin]);
+
+  useEffect(() => {
+    if (!user?.is_admin || !book?.id) {
+      setCandidates([]);
+      return;
+    }
+    api.covers
+      .candidates(book.id)
+      .then((res) => setCandidates(res?.items || []))
+      .catch(() => setCandidates([]));
+  }, [user?.is_admin, book?.id]);
+
+  const selectCandidate = async (idx) => {
+    setBusy(true);
+    try {
+      await api.covers.selectCandidate(id, idx);
+      toast.success('Обложка выбрана');
+      await load();
+    } catch (err) {
+      toast.error(err.message || 'Не удалось выбрать обложку');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const uploadCover = async (event) => {
     const file = event.target.files?.[0];
@@ -166,6 +191,30 @@ export default function BookPage() {
                   Удалить обложку
                 </Button>
               )}
+            </div>
+          )}
+          {user?.is_admin && candidates.length > 0 && (
+            <div className="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
+              <p className="mb-2 text-xs uppercase tracking-wide text-slate-400">Варианты обложки</p>
+              <div className="grid grid-cols-4 gap-2">
+                {candidates.map((candidate) => (
+                  <button
+                    key={candidate.idx}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => selectCandidate(candidate.idx)}
+                    title="Выбрать эту обложку"
+                    className={cx(
+                      'overflow-hidden rounded outline outline-2 outline-offset-1 transition',
+                      book.cover_path === candidate.file_path
+                        ? 'outline-indigo-500'
+                        : 'outline-transparent hover:outline-indigo-200',
+                    )}
+                  >
+                    <img src={candidate.file_path} alt="" className="aspect-[3/4] w-full object-cover" />
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>

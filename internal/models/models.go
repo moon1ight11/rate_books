@@ -65,6 +65,14 @@ type Cover struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+type CoverCandidate struct {
+	BookID    uuid.UUID `json:"book_id"`
+	Idx       int       `json:"idx"`
+	FilePath  string    `json:"file_path"`
+	Source    string    `json:"source"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type UserBook struct {
 	ID        uuid.UUID  `json:"id"`
 	UserID    uuid.UUID  `json:"user_id"`
