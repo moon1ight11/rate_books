@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"net/http"
+	"rate_books/internal/api/handlers/helpers"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -12,7 +13,9 @@ type HealthHandler struct {
 	pool *pgxpool.Pool
 }
 
-func NewHealthHandler(pool *pgxpool.Pool) *HealthHandler { return &HealthHandler{pool: pool} }
+func NewHealthHandler(pool *pgxpool.Pool) *HealthHandler {
+	return &HealthHandler{pool: pool}
+}
 
 // Health проверяет состояние сервиса и БД.
 //
@@ -30,5 +33,5 @@ func (h *HealthHandler) Health(w http.ResponseWriter, r *http.Request) {
 			dbStatus = "fail"
 		}
 	}
-	WriteJSON(w, http.StatusOK, map[string]string{"status": "ok", "db": dbStatus})
+	helpers.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok", "db": dbStatus})
 }

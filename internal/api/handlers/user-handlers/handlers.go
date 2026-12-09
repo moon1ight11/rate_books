@@ -1,7 +1,9 @@
-package handlers
+package userhandlers
 
 import (
 	"net/http"
+	"rate_books/internal/api/handlers/helpers"
+	"rate_books/internal/api/handlers/models"
 	"rate_books/internal/api/middlewares"
 	"rate_books/internal/apperr"
 	usersservice "rate_books/internal/services/users-service"
@@ -10,20 +12,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )
-
-type UserHandler struct{ users *usersservice.UserService }
-
-// UpdateMeRequest — поля профиля для обновления.
-type UpdateMeRequest struct {
-	Username  *string `json:"username" example:"reader"`
-	Email     *string `json:"email" example:"reader@example.com"`
-	BirthDate *string `json:"birth_date" example:"1990-01-01"`
-}
-
-// DeleteMeRequest — подтверждение удаления аккаунта паролем.
-type DeleteMeRequest struct {
-	Password string `json:"password" example:"secret123"`
-}
 
 // GetMe возвращает профиль текущего пользователя.
 //
@@ -36,12 +24,12 @@ type DeleteMeRequest struct {
 // @Router       /api/users/me [get]
 func (h *UserHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	u, _ := middlewares.UserFromCtx(r.Context())
-	user, err := h.users.GetMe(r.Context(), u.ID)
+	user, err := h.Users.GetMe(r.Context(), u.ID)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, user)
+	helpers.WriteJSON(w, http.StatusOK, user)
 }
 
 // UpdateMe обновляет профиль текущего пользователя.
@@ -61,18 +49,18 @@ func (h *UserHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 func (h *UserHandler) UpdateMe(w http.ResponseWriter, r *http.Request) {
 	u, _ := middlewares.UserFromCtx(r.Context())
 	var req UpdateMeRequest
-	if err := DecodeJSON(r, &req); err != nil {
-		WriteErr(w, err)
+	if err := helpers.DecodeJSON(r, &req); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
-	user, err := h.users.UpdateMe(r.Context(), u.ID, usersservice.UpdateProfileInput{
+	user, err := h.Users.UpdateMe(r.Context(), u.ID, usersservice.UpdateProfileInput{
 		Username: req.Username, Email: req.Email, BirthDate: req.BirthDate,
 	})
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, user)
+	helpers.WriteJSON(w, http.StatusOK, user)
 }
 
 // DeleteMe удаляет аккаунт текущего пользователя.
@@ -90,12 +78,12 @@ func (h *UserHandler) UpdateMe(w http.ResponseWriter, r *http.Request) {
 func (h *UserHandler) DeleteMe(w http.ResponseWriter, r *http.Request) {
 	u, _ := middlewares.UserFromCtx(r.Context())
 	var req DeleteMeRequest
-	if err := DecodeJSON(r, &req); err != nil {
-		WriteErr(w, err)
+	if err := helpers.DecodeJSON(r, &req); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
-	if err := h.users.DeleteMe(r.Context(), u.ID, req.Password); err != nil {
-		WriteErr(w, err)
+	if err := h.Users.DeleteMe(r.Context(), u.ID, req.Password); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -117,13 +105,13 @@ func (h *UserHandler) DeleteMe(w http.ResponseWriter, r *http.Request) {
 func (h *UserHandler) List(w http.ResponseWriter, r *http.Request) {
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	items, total, err := h.users.List(r.Context(), r.URL.Query().Get("search"), page, limit)
+	items, total, err := h.Users.List(r.Context(), r.URL.Query().Get("search"), page, limit)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, UserListResponse{
-		Items: items, Total: total, Page: max(page, 1), Limit: limitOrDefault(limit),
+	helpers.WriteJSON(w, http.StatusOK, models.UserListResponse{
+		Items: items, Total: total, Page: max(page, 1), Limit: helpers.LimitOrDefault(limit),
 	})
 }
 
@@ -143,11 +131,11 @@ func (h *UserHandler) AdminDelete(w http.ResponseWriter, r *http.Request) {
 	u, _ := middlewares.UserFromCtx(r.Context())
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный id", nil))
 		return
 	}
-	if err := h.users.AdminDelete(r.Context(), u.ID, id); err != nil {
-		WriteErr(w, err)
+	if err := h.Users.AdminDelete(r.Context(), u.ID, id); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

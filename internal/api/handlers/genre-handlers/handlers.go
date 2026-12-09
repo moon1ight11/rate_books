@@ -1,15 +1,13 @@
-package handlers
+package genrehandlers
 
 import (
 	"net/http"
+	"rate_books/internal/api/handlers/helpers"
 	"rate_books/internal/apperr"
-	genresservice "rate_books/internal/services/genres-service"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )
-
-type GenreHandler struct{ genres *genresservice.GenreService }
 
 // List возвращает список жанров.
 //
@@ -21,16 +19,12 @@ type GenreHandler struct{ genres *genresservice.GenreService }
 // @Failure      401  {object}  ErrorResponse
 // @Router       /api/genres [get]
 func (h *GenreHandler) List(w http.ResponseWriter, r *http.Request) {
-	items, err := h.genres.List(r.Context())
+	items, err := h.Genres.List(r.Context())
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, map[string]any{"items": items})
-}
-
-type GenreRequest struct {
-	Name string `json:"name" example:"Фантастика"`
+	helpers.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
 // Create создаёт жанр.
@@ -48,16 +42,16 @@ type GenreRequest struct {
 // @Router       /api/genres [post]
 func (h *GenreHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var body GenreRequest
-	if err := DecodeJSON(r, &body); err != nil {
-		WriteErr(w, err)
+	if err := helpers.DecodeJSON(r, &body); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
-	g, err := h.genres.Create(r.Context(), body.Name)
+	g, err := h.Genres.Create(r.Context(), body.Name)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusCreated, g)
+	helpers.WriteJSON(w, http.StatusCreated, g)
 }
 
 // Update изменяет жанр (только администратор).
@@ -78,20 +72,20 @@ func (h *GenreHandler) Create(w http.ResponseWriter, r *http.Request) {
 func (h *GenreHandler) Update(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный id", nil))
 		return
 	}
 	var body GenreRequest
-	if err := DecodeJSON(r, &body); err != nil {
-		WriteErr(w, err)
+	if err := helpers.DecodeJSON(r, &body); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
-	g, err := h.genres.Update(r.Context(), id, body.Name)
+	g, err := h.Genres.Update(r.Context(), id, body.Name)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, g)
+	helpers.WriteJSON(w, http.StatusOK, g)
 }
 
 // Delete удаляет жанр (только администратор).
@@ -108,11 +102,11 @@ func (h *GenreHandler) Update(w http.ResponseWriter, r *http.Request) {
 func (h *GenreHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный id", nil))
 		return
 	}
-	if err := h.genres.Delete(r.Context(), id); err != nil {
-		WriteErr(w, err)
+	if err := h.Genres.Delete(r.Context(), id); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

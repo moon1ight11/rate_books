@@ -26,8 +26,6 @@ func Init(level string, filePath string) {
 	}
 }
 
-type Logger struct{ prefix []any }
-
 func With(kv ...any) Logger { return Logger{prefix: kv} }
 
 func (l Logger) Debug(msg string, kv ...any) { l.log(DEBUG, msg, kv...) }

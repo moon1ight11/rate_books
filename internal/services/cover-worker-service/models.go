@@ -6,6 +6,8 @@ import (
 	"github.com/google/uuid"
 )
 
+const maxCoverCandidates = 4
+
 type Task struct {
 	BookID     uuid.UUID
 	Title      string
@@ -20,4 +22,9 @@ type Config struct {
 	OpenLibraryBase string
 	GoogleBooksKey  string
 	UploadDir       string
+}
+
+type coverCandidate struct {
+	URL    string
+	Source string
 }

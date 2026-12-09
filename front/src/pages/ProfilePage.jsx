@@ -107,7 +107,7 @@ export default function ProfilePage() {
     try {
       await api.me.remove({ password: deletePassword });
       toast.info('Аккаунт удалён');
-      await logout().catch(() => {});
+      await logout().catch(() => { });
       navigate('/login', { replace: true });
     } catch (err) {
       setDeleteError(err);

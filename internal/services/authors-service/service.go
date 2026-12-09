@@ -95,7 +95,6 @@ func (s *AuthorService) Update(ctx context.Context, id uuid.UUID, in CreateAutho
 	return a, nil
 }
 
-// Delete — soft delete автора + каскад на книги и user_books.
 func (s *AuthorService) Delete(ctx context.Context, id uuid.UUID) error {
 	a, err := s.authors.GetByID(ctx, id)
 	if err != nil {
@@ -141,30 +140,25 @@ func (s *AuthorService) Merge(ctx context.Context, in MergeInput) (*MergeResult,
 		}
 
 		for _, dupBook := range dupBooks {
-			// есть ли у primary уже книга с тем же title?
 			existing, err := s.books.FindByTitleAndAuthor(ctx, dupBook.Title, in.PrimaryID)
 			if err != nil && !errors.Is(err, db.ErrNotFound) {
 				return apperr.Internal(err)
 			}
 			if err == nil && existing != nil {
-				// merge книг
 				if err := s.ub.MoveWithConflictResolve(ctx, dupBook.ID, existing.ID); err != nil {
 					return apperr.Internal(err)
 				}
 				if err := s.bookGenres.MoveWithConflictIgnore(ctx, dupBook.ID, existing.ID); err != nil {
 					return apperr.Internal(err)
 				}
-				// обложка: если у основной нет — переносим; иначе удалим запись дубликата
 				if err := s.covers.MoveOnMerge(ctx, dupBook.ID, existing.ID); err != nil {
 					return apperr.Internal(err)
 				}
-				// пометить книгу-дубликат deleted
 				if err := s.books.SoftDelete(ctx, dupBook.ID); err != nil {
 					return apperr.Internal(err)
 				}
 				res.BooksMerged++
 			} else {
-				// просто переносим автора
 				if err := s.books.MoveToAuthor(ctx, dupBook.ID, in.PrimaryID); err != nil {
 					return apperr.Internal(err)
 				}

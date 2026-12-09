@@ -5,7 +5,7 @@ import "rate_books/internal/models"
 type UpdateProfileInput struct {
 	Username  *string
 	Email     *string
-	BirthDate *string // "YYYY-MM-DD" или пустая строка = null
+	BirthDate *string
 }
 
 type UserWithCount struct {

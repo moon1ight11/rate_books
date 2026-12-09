@@ -7,9 +7,7 @@ import (
 )
 
 type AddMyBookInput struct {
-	// Вариант A
-	BookID *uuid.UUID
-	// Вариант B/C
+	BookID  *uuid.UUID
 	NewBook *NewBookInput
 
 	Status   string

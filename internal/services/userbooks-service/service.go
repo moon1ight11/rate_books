@@ -44,7 +44,6 @@ func (s *UserBookService) Add(ctx context.Context, userID uuid.UUID, in AddMyBoo
 			bookID = b.ID
 
 		case in.NewBook != nil:
-			// определить автора
 			var authorID uuid.UUID
 			if in.NewBook.AuthorID != nil {
 				if _, err := s.authors.GetByID(ctx, *in.NewBook.AuthorID); err != nil {
@@ -101,7 +100,6 @@ func (s *UserBookService) Add(ctx context.Context, userID uuid.UUID, in AddMyBoo
 			bookID = b.ID
 		}
 
-		// user_books: если запись уже есть (включая мягко удалённую) — обновляем статус и поля
 		ub := &models.UserBook{
 			UserID: userID,
 			BookID: bookID,
@@ -138,7 +136,6 @@ func (s *UserBookService) Add(ctx context.Context, userID uuid.UUID, in AddMyBoo
 		return nil, err
 	}
 
-	// enqueue воркер обложек (best-effort)
 	if in.NewBook != nil && s.coverQueue != nil {
 		b, _ := s.books.GetByID(ctx, created.BookID)
 		if b != nil && b.Author != nil {
@@ -146,7 +143,6 @@ func (s *UserBookService) Add(ctx context.Context, userID uuid.UUID, in AddMyBoo
 		}
 	}
 
-	// перечитать с вложенными данными
 	full, err := s.ub.GetByID(ctx, created.ID)
 	if err != nil {
 		return nil, apperr.Internal(err)

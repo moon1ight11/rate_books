@@ -236,18 +236,16 @@ export function AddMyBookModal({ open, onClose, book, onSaved, genres = [], auth
               <button
                 type="button"
                 onClick={() => setMode('existing')}
-                className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                  mode === 'existing' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
-                }`}
+                className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${mode === 'existing' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                  }`}
               >
                 Из каталога
               </button>
               <button
                 type="button"
                 onClick={() => setMode('new')}
-                className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                  mode === 'new' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
-                }`}
+                className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${mode === 'new' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                  }`}
               >
                 Новая книга
               </button>
@@ -273,9 +271,8 @@ export function AddMyBookModal({ open, onClose, book, onSaved, genres = [], auth
                         key={item.id}
                         type="button"
                         onClick={() => setSelectedBook(item)}
-                        className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition ${
-                          selectedBook?.id === item.id ? 'bg-indigo-50 ring-1 ring-indigo-200' : 'hover:bg-slate-50'
-                        }`}
+                        className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition ${selectedBook?.id === item.id ? 'bg-indigo-50 ring-1 ring-indigo-200' : 'hover:bg-slate-50'
+                          }`}
                       >
                         <img
                           src={coverUrl(item)}

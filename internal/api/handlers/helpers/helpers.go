@@ -1,10 +1,11 @@
-package handlers
+package helpers
 
 import (
 	"encoding/json"
 	"net/http"
 	"rate_books/internal/api/middlewares"
 	"rate_books/internal/apperr"
+	"rate_books/internal/services/shared"
 )
 
 func DecodeJSON(r *http.Request, dst any) error {
@@ -22,4 +23,10 @@ func WriteJSON(w http.ResponseWriter, status int, v any) {
 
 func WriteErr(w http.ResponseWriter, err error) {
 	middlewares.WriteError(w, err)
+}
+
+
+func LimitOrDefault(limit int) int {
+	_, l := shared.NormalizePage(1, limit)
+	return l
 }

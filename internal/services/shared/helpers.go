@@ -7,14 +7,10 @@ const (
 	MaxPageSize     = 100
 )
 
-// ParseDate parses a date in YYYY-MM-DD format.
 func ParseDate(s string) (time.Time, error) {
 	return time.Parse("2006-01-02", s)
 }
 
-// ParsePartialDate parses YYYY, YYYY-MM or YYYY-MM-DD.
-// Missing parts default to the first day/month and the precision is returned
-// as "year", "month" or "day".
 func ParsePartialDate(s string) (time.Time, string, error) {
 	switch len(s) {
 	case 4:
@@ -29,7 +25,6 @@ func ParsePartialDate(s string) (time.Time, string, error) {
 	}
 }
 
-// NormalizePrecision returns "day" for empty input and validates known values.
 func NormalizePrecision(p string) (string, bool) {
 	switch p {
 	case "":
@@ -41,7 +36,6 @@ func NormalizePrecision(p string) (string, bool) {
 	}
 }
 
-// NormalizePage clamps page and limit to sane values.
 func NormalizePage(page, limit int) (int, int) {
 	if page < 1 {
 		page = 1

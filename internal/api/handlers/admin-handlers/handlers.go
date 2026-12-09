@@ -1,13 +1,9 @@
-package handlers
+package adminhandlers
 
 import (
 	"net/http"
-	adminservice "rate_books/internal/services/admin-service"
+	"rate_books/internal/api/handlers/helpers"
 )
-
-type AdminHandler struct {
-	Admin *adminservice.AdminService
-}
 
 // Stats возвращает агрегированную статистику (только администратор).
 //
@@ -22,10 +18,10 @@ type AdminHandler struct {
 func (h *AdminHandler) Stats(w http.ResponseWriter, r *http.Request) {
 	s, err := h.Admin.Stats(r.Context())
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, map[string]any{
+	helpers.WriteJSON(w, http.StatusOK, map[string]any{
 		"total_users":      s.TotalUsers,
 		"total_books":      s.TotalBooks,
 		"total_authors":    s.TotalAuthors,

@@ -1,4 +1,4 @@
-package handlers
+package coverhandlers
 
 import (
 	"bytes"
@@ -6,16 +6,14 @@ import (
 	"image/jpeg"
 	"io"
 	"net/http"
+	"rate_books/internal/api/handlers/helpers"
 	"rate_books/internal/apperr"
-	coversservice "rate_books/internal/services/covers-service"
 	"strconv"
 
 	"github.com/disintegration/imaging"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )
-
-type CoverHandler struct{ covers *coversservice.CoverService }
 
 // Candidates возвращает варианты обложки книги.
 //
@@ -31,15 +29,15 @@ type CoverHandler struct{ covers *coversservice.CoverService }
 func (h *CoverHandler) Candidates(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "book_id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный book_id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный book_id", nil))
 		return
 	}
-	items, err := h.covers.ListCandidates(r.Context(), id)
+	items, err := h.Covers.ListCandidates(r.Context(), id)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+	helpers.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
 // SelectCandidate делает выбранный вариант текущей обложкой (только администратор).
@@ -59,20 +57,20 @@ func (h *CoverHandler) Candidates(w http.ResponseWriter, r *http.Request) {
 func (h *CoverHandler) SelectCandidate(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "book_id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный book_id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный book_id", nil))
 		return
 	}
 	idx, err := strconv.Atoi(chi.URLParam(r, "idx"))
 	if err != nil || idx < 0 {
-		WriteErr(w, apperr.Validation("Некорректный idx", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный idx", nil))
 		return
 	}
-	c, err := h.covers.SelectCandidate(r.Context(), id, idx)
+	c, err := h.Covers.SelectCandidate(r.Context(), id, idx)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, c)
+	helpers.WriteJSON(w, http.StatusOK, c)
 }
 
 // Get возвращает метаданные обложки книги.
@@ -89,15 +87,15 @@ func (h *CoverHandler) SelectCandidate(w http.ResponseWriter, r *http.Request) {
 func (h *CoverHandler) Get(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "book_id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный book_id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный book_id", nil))
 		return
 	}
-	c, err := h.covers.Get(r.Context(), id)
+	c, err := h.Covers.Get(r.Context(), id)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, c)
+	helpers.WriteJSON(w, http.StatusOK, c)
 }
 
 // Upload загружает обложку книги (только администратор).
@@ -118,24 +116,24 @@ func (h *CoverHandler) Get(w http.ResponseWriter, r *http.Request) {
 func (h *CoverHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "book_id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный book_id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный book_id", nil))
 		return
 	}
 
 	if err := r.ParseMultipartForm(5 << 20); err != nil {
-		WriteErr(w, apperr.Validation("Файл слишком большой", nil))
+		helpers.WriteErr(w, apperr.Validation("Файл слишком большой", nil))
 		return
 	}
 	file, _, err := r.FormFile("file")
 	if err != nil {
-		WriteErr(w, apperr.Validation("Поле file обязательно", nil))
+		helpers.WriteErr(w, apperr.Validation("Поле file обязательно", nil))
 		return
 	}
 	defer file.Close()
 
 	img, _, err := image.Decode(io.LimitReader(file, 5<<20))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Невалидное изображение", nil))
+		helpers.WriteErr(w, apperr.Validation("Невалидное изображение", nil))
 		return
 	}
 
@@ -145,16 +143,16 @@ func (h *CoverHandler) Upload(w http.ResponseWriter, r *http.Request) {
 
 	var buf bytes.Buffer
 	if err := jpeg.Encode(&buf, cropped, &jpeg.Options{Quality: 85}); err != nil {
-		WriteErr(w, apperr.Internal(err))
+		helpers.WriteErr(w, apperr.Internal(err))
 		return
 	}
 
-	c, err := h.covers.Upload(r.Context(), id, buf.Bytes())
+	c, err := h.Covers.Upload(r.Context(), id, buf.Bytes())
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, c)
+	helpers.WriteJSON(w, http.StatusOK, c)
 }
 
 // Delete удаляет обложку книги (только администратор).
@@ -171,11 +169,11 @@ func (h *CoverHandler) Upload(w http.ResponseWriter, r *http.Request) {
 func (h *CoverHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "book_id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный book_id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный book_id", nil))
 		return
 	}
-	if err := h.covers.Delete(r.Context(), id); err != nil {
-		WriteErr(w, err)
+	if err := h.Covers.Delete(r.Context(), id); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

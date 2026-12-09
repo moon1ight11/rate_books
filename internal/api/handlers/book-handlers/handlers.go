@@ -1,7 +1,8 @@
-package handlers
+package bookhandlers
 
 import (
 	"net/http"
+	"rate_books/internal/api/handlers/helpers"
 	"rate_books/internal/api/middlewares"
 	"rate_books/internal/apperr"
 	"rate_books/internal/repos/books"
@@ -11,27 +12,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )
-
-type BookHandler struct{ books *booksservice.BookService }
-
-type BookRequest struct {
-	Title       string   `json:"title" example:"Война и мир"`
-	AuthorID    string   `json:"author_id" example:"6f1c2b9e-1a2b-4c3d-8e4f-0123456789ab"`
-	ReleaseDate *string  `json:"release_date" example:"1869-01-01"`
-	GenreIDs    []string `json:"genre_ids" example:"7a2c3b9e-1a2b-4c3d-8e4f-0123456789ab"`
-}
-
-func parseGenreIDs(ids []string) ([]uuid.UUID, error) {
-	out := make([]uuid.UUID, 0, len(ids))
-	for _, s := range ids {
-		id, err := uuid.Parse(s)
-		if err != nil {
-			return nil, apperr.Validation("Некорректный genre_id", nil)
-		}
-		out = append(out, id)
-	}
-	return out, nil
-}
 
 // List возвращает страницу книг.
 //
@@ -63,13 +43,13 @@ func (h *BookHandler) List(w http.ResponseWriter, r *http.Request) {
 	}
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	items, total, err := h.books.List(r.Context(), f, page, limit)
+	items, total, err := h.Books.List(r.Context(), f, page, limit)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, map[string]any{
-		"items": items, "total": total, "page": max(page, 1), "limit": limitOrDefault(limit),
+	helpers.WriteJSON(w, http.StatusOK, map[string]any{
+		"items": items, "total": total, "page": max(page, 1), "limit": helpers.LimitOrDefault(limit),
 	})
 }
 
@@ -89,28 +69,28 @@ func (h *BookHandler) List(w http.ResponseWriter, r *http.Request) {
 func (h *BookHandler) Create(w http.ResponseWriter, r *http.Request) {
 	u, _ := middlewares.UserFromCtx(r.Context())
 	var body BookRequest
-	if err := DecodeJSON(r, &body); err != nil {
-		WriteErr(w, err)
+	if err := helpers.DecodeJSON(r, &body); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
 	aid, err := uuid.Parse(body.AuthorID)
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный author_id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный author_id", nil))
 		return
 	}
-	gids, err := parseGenreIDs(body.GenreIDs)
+	gids, err := ParseGenreIDs(body.GenreIDs)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	b, err := h.books.Create(r.Context(), u.ID, booksservice.CreateBookInput{
+	b, err := h.Books.Create(r.Context(), u.ID, booksservice.CreateBookInput{
 		Title: body.Title, AuthorID: aid, ReleaseDate: body.ReleaseDate, GenreIDs: gids,
 	})
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusCreated, b)
+	helpers.WriteJSON(w, http.StatusCreated, b)
 }
 
 // Get возвращает книгу по идентификатору.
@@ -127,15 +107,15 @@ func (h *BookHandler) Create(w http.ResponseWriter, r *http.Request) {
 func (h *BookHandler) Get(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный id", nil))
 		return
 	}
-	b, err := h.books.Get(r.Context(), id)
+	b, err := h.Books.Get(r.Context(), id)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, b)
+	helpers.WriteJSON(w, http.StatusOK, b)
 }
 
 // Update обновляет книгу (только администратор).
@@ -156,12 +136,12 @@ func (h *BookHandler) Get(w http.ResponseWriter, r *http.Request) {
 func (h *BookHandler) Update(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный id", nil))
 		return
 	}
 	var body BookRequest
-	if err := DecodeJSON(r, &body); err != nil {
-		WriteErr(w, err)
+	if err := helpers.DecodeJSON(r, &body); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
 	in := booksservice.UpdateBookInput{ReleaseDate: body.ReleaseDate}
@@ -171,37 +151,25 @@ func (h *BookHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if body.AuthorID != "" {
 		aid, err := uuid.Parse(body.AuthorID)
 		if err != nil {
-			WriteErr(w, apperr.Validation("Некорректный author_id", nil))
+			helpers.WriteErr(w, apperr.Validation("Некорректный author_id", nil))
 			return
 		}
 		in.AuthorID = &aid
 	}
 	if body.GenreIDs != nil {
-		gids, err := parseGenreIDs(body.GenreIDs)
+		gids, err := ParseGenreIDs(body.GenreIDs)
 		if err != nil {
-			WriteErr(w, err)
+			helpers.WriteErr(w, err)
 			return
 		}
 		in.GenreIDs = gids
 	}
-	b, err := h.books.Update(r.Context(), id, in)
+	b, err := h.Books.Update(r.Context(), id, in)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, b)
-}
-
-// MergeBooksRequest — идентификаторы книг для слияния.
-type MergeBooksRequest struct {
-	PrimaryBookID   string `json:"primary_book_id" example:"6f1c2b9e-1a2b-4c3d-8e4f-0123456789ab"`
-	DuplicateBookID string `json:"duplicate_book_id" example:"7a2c3b9e-1a2b-4c3d-8e4f-0123456789ab"`
-}
-
-// MergeBooksResponse — результат слияния книг.
-type MergeBooksResponse struct {
-	Message       string    `json:"message" example:"Книги объединены"`
-	PrimaryBookID uuid.UUID `json:"primary_book_id"`
+	helpers.WriteJSON(w, http.StatusOK, b)
 }
 
 // MergeBooks объединяет книгу-дубликат с основной (только администратор).
@@ -220,26 +188,26 @@ type MergeBooksResponse struct {
 // @Router       /api/books/merge [post]
 func (h *BookHandler) MergeBooks(w http.ResponseWriter, r *http.Request) {
 	var body MergeBooksRequest
-	if err := DecodeJSON(r, &body); err != nil {
-		WriteErr(w, err)
+	if err := helpers.DecodeJSON(r, &body); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
 	p, err := uuid.Parse(body.PrimaryBookID)
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный primary_book_id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный primary_book_id", nil))
 		return
 	}
 	d, err := uuid.Parse(body.DuplicateBookID)
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный duplicate_book_id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный duplicate_book_id", nil))
 		return
 	}
-	res, err := h.books.Merge(r.Context(), booksservice.MergeBooksInput{PrimaryID: p, DuplicateID: d})
+	res, err := h.Books.Merge(r.Context(), booksservice.MergeBooksInput{PrimaryID: p, DuplicateID: d})
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, MergeBooksResponse{
+	helpers.WriteJSON(w, http.StatusOK, MergeBooksResponse{
 		Message:       "Книги объединены",
 		PrimaryBookID: res.PrimaryBookID,
 	})
@@ -259,11 +227,11 @@ func (h *BookHandler) MergeBooks(w http.ResponseWriter, r *http.Request) {
 func (h *BookHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный id", nil))
 		return
 	}
-	if err := h.books.Delete(r.Context(), id); err != nil {
-		WriteErr(w, err)
+	if err := h.Books.Delete(r.Context(), id); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

@@ -5,6 +5,10 @@ import (
 	"sync"
 )
 
+type Logger struct {
+	prefix []any
+}
+
 type Level int
 
 const (

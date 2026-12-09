@@ -16,7 +16,6 @@ Full-stack сервис читательского дневника: SPA на Re
 - [Godoc-документация](#godoc-документация)
 - [API](#api)
 - [Особенности реализации](#особенности-реализации)
-- [Структура проекта](#структура-проекта)
 
 ## Возможности
 - **Аутентификация** — JWT в HttpOnly cookie + CSRF-защита мутирующих запросов.
@@ -291,24 +290,3 @@ swag init -g cmd/main.go -o docs --ot json,yaml \
 - bcrypt для паролей, JWT в HttpOnly cookie, CSRF для POST/PUT/DELETE.
 - CORS только для `FRONTEND_ORIGIN`.
 - Проверка пути при раздаче обложек (только UUID + `.jpg`).
-
-## Структура проекта
-```
-cmd/main.go                  # точка входа, сборка зависимостей
-internal/
-  api/                       # роутер, статика, handlers, middlewares
-  apperr/                    # прикладные ошибки
-  config/                    # конфигурация из окружения
-  models/                    # доменные модели
-  repos/                     # репозитории (pgx) и менеджер транзакций
-  services/                  # бизнес-логика по доменам
-pkg/logger/                  # структурированный логгер
-front/                       # React SPA (Vite + Tailwind)
-  src/                       # pages, components, lib, auth
-  Dockerfile                 # сборка SPA + nginx
-  nginx.conf                 # SPA и reverse-proxy к API
-docs/swagger.yaml            # сгенерированная спецификация API
-df/Dockerfile                # образ бэкенда
-docker-compose.yml           # dev: postgres + backend
-docker-compose.prod.yml      # prod: postgres + backend + nginx (фронт)
-```

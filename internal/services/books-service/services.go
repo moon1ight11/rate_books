@@ -115,8 +115,6 @@ func (s *BookService) List(ctx context.Context, f books.BookFilter, page, limit 
 	return s.books.List(ctx, f, page, limit)
 }
 
-// Merge переносит читателей, жанры и обложку с книги-дубликата на основную
-// и мягко удаляет дубликат.
 func (s *BookService) Merge(ctx context.Context, in MergeBooksInput) (*MergeBooksResult, error) {
 	if in.PrimaryID == in.DuplicateID {
 		return nil, apperr.Validation("primary_book_id и duplicate_book_id совпадают", nil)

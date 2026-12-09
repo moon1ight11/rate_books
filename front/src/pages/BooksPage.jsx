@@ -36,11 +36,11 @@ export default function BooksPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
-    api.genres.list().then((res) => setGenres(res?.items || [])).catch(() => {});
+    api.genres.list().then((res) => setGenres(res?.items || [])).catch(() => { });
     api.authors
       .list({ limit: 100 })
       .then((res) => setAuthors(res?.items || []))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -109,44 +109,44 @@ export default function BooksPage() {
         </button>
         <div className={cx('gap-3 sm:grid-cols-3', filtersOpen ? 'mt-3 grid' : 'mt-3 hidden md:grid')}>
           <Field label="Поиск">
-          <Input
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Название книги"
-          />
-        </Field>
-        <Field label="Жанр">
-          <Select
-            value={genreId}
-            onChange={(event) => {
-              setGenreId(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">Все жанры</option>
-            {genres.map((genre) => (
-              <option key={genre.id} value={genre.id}>
-                {genre.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Автор">
-          <Select
-            value={authorId}
-            onChange={(event) => {
-              setAuthorId(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">Все авторы</option>
-            {sortedAuthors.map((author) => (
-              <option key={author.id} value={author.id}>
-                {authorName(author)}
-              </option>
-            ))}
-          </Select>
-        </Field>
+            <Input
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Название книги"
+            />
+          </Field>
+          <Field label="Жанр">
+            <Select
+              value={genreId}
+              onChange={(event) => {
+                setGenreId(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">Все жанры</option>
+              {genres.map((genre) => (
+                <option key={genre.id} value={genre.id}>
+                  {genre.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Автор">
+            <Select
+              value={authorId}
+              onChange={(event) => {
+                setAuthorId(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">Все авторы</option>
+              {sortedAuthors.map((author) => (
+                <option key={author.id} value={author.id}>
+                  {authorName(author)}
+                </option>
+              ))}
+            </Select>
+          </Field>
         </div>
       </div>
 

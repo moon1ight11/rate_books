@@ -34,7 +34,6 @@ func (s *CoverService) Upload(ctx context.Context, bookID uuid.UUID, jpegBytes [
 		return nil, apperr.Internal(err)
 	}
 
-	// удалить старый файл, если есть
 	if old, err := s.covers.Get(ctx, bookID); err == nil && old.Source == "manual" {
 		if old.FilePath != "" {
 			_ = os.Remove(filepath.Join(s.uploadDir, filepath.Base(old.FilePath)))

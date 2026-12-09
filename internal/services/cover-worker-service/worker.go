@@ -70,7 +70,6 @@ func New(cfg Config, covers covers.CoverRepo) *Worker {
 	return w
 }
 
-// EnqueueBook — реализует services.CoverQueue.
 func (w *Worker) EnqueueBook(bookID uuid.UUID, title, authorLast string) {
 	w.Enqueue(Task{BookID: bookID, Title: title, AuthorLast: authorLast})
 }
@@ -109,7 +108,6 @@ func (w *Worker) process(t Task) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// если обложка уже есть — пропускаем
 	if c, err := w.covers.Get(ctx, t.BookID); err == nil && c.Source != "placeholder" {
 		return
 	}
@@ -211,15 +209,6 @@ func (w *Worker) setPlaceholder(ctx context.Context, bookID uuid.UUID) {
 		FilePath: "/static/placeholder.jpg",
 		Source:   "placeholder",
 	})
-}
-
-// ---- поиск ----
-
-const maxCoverCandidates = 4
-
-type coverCandidate struct {
-	URL    string
-	Source string
 }
 
 func (w *Worker) findCovers(ctx context.Context, t Task) []coverCandidate {

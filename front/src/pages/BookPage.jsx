@@ -46,11 +46,11 @@ export default function BookPage() {
 
   useEffect(() => {
     if (!user?.is_admin) return;
-    api.genres.list().then((res) => setGenres(res?.items || [])).catch(() => {});
+    api.genres.list().then((res) => setGenres(res?.items || [])).catch(() => { });
     api.authors
       .list({ limit: 100 })
       .then((res) => setAuthors(res?.items || []))
-      .catch(() => {});
+      .catch(() => { });
   }, [user?.is_admin]);
 
   useEffect(() => {

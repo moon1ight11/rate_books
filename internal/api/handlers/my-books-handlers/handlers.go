@@ -1,7 +1,9 @@
-package handlers
+package mybookshandlers
 
 import (
 	"net/http"
+	bookhandlers "rate_books/internal/api/handlers/book-handlers"
+	"rate_books/internal/api/handlers/helpers"
 	"rate_books/internal/api/middlewares"
 	"rate_books/internal/apperr"
 	"rate_books/internal/repos/users"
@@ -12,10 +14,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )
-
-type MyBooksHandler struct {
-	ub *userbooksservice.UserBookService
-}
 
 // List возвращает книги пользователя с фильтрами.
 //
@@ -65,13 +63,13 @@ func (h *MyBooksHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	page, _ := strconv.Atoi(q.Get("page"))
 	limit, _ := strconv.Atoi(q.Get("limit"))
-	items, total, err := h.ub.List(r.Context(), f, page, limit)
+	items, total, err := h.Ub.List(r.Context(), f, page, limit)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, map[string]any{
-		"items": items, "total": total, "page": max(page, 1), "limit": limitOrDefault(limit),
+	helpers.WriteJSON(w, http.StatusOK, map[string]any{
+		"items": items, "total": total, "page": max(page, 1), "limit": helpers.LimitOrDefault(limit),
 	})
 }
 
@@ -90,32 +88,15 @@ func (h *MyBooksHandler) Get(w http.ResponseWriter, r *http.Request) {
 	u, _ := middlewares.UserFromCtx(r.Context())
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный id", nil))
 		return
 	}
-	ub, err := h.ub.Get(r.Context(), u.ID, id)
+	ub, err := h.Ub.Get(r.Context(), u.ID, id)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, ub)
-}
-
-type AddMyBookRequest struct {
-	BookID   *string         `json:"book_id" example:"6f1c2b9e-1a2b-4c3d-8e4f-0123456789ab"`
-	NewBook  *NewBookRequest `json:"new_book"`
-	Status   string          `json:"status" example:"read"`
-	Rating   *int            `json:"rating" example:"5"`
-	ReadDate *string         `json:"read_date" example:"2024-01-01"`
-	Comment  *string         `json:"comment" example:"Отличная книга"`
-}
-
-type NewBookRequest struct {
-	Title       string         `json:"title" example:"Новая книга"`
-	AuthorID    *string        `json:"author_id" example:"7a2c3b9e-1a2b-4c3d-8e4f-0123456789ab"`
-	NewAuthor   *AuthorRequest `json:"new_author"`
-	ReleaseDate *string        `json:"release_date" example:"2020-01-01"`
-	GenreIDs    []string       `json:"genre_ids" example:"8b3c4b9e-1a2b-4c3d-8e4f-0123456789ab"`
+	helpers.WriteJSON(w, http.StatusOK, ub)
 }
 
 // Add добавляет книгу в список пользователя.
@@ -135,8 +116,8 @@ type NewBookRequest struct {
 func (h *MyBooksHandler) Add(w http.ResponseWriter, r *http.Request) {
 	u, _ := middlewares.UserFromCtx(r.Context())
 	var req AddMyBookRequest
-	if err := DecodeJSON(r, &req); err != nil {
-		WriteErr(w, err)
+	if err := helpers.DecodeJSON(r, &req); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
 	in := userbooksservice.AddMyBookInput{
@@ -145,7 +126,7 @@ func (h *MyBooksHandler) Add(w http.ResponseWriter, r *http.Request) {
 	if req.BookID != nil {
 		id, err := uuid.Parse(*req.BookID)
 		if err != nil {
-			WriteErr(w, apperr.Validation("Некорректный book_id", nil))
+			helpers.WriteErr(w, apperr.Validation("Некорректный book_id", nil))
 			return
 		}
 		in.BookID = &id
@@ -155,39 +136,29 @@ func (h *MyBooksHandler) Add(w http.ResponseWriter, r *http.Request) {
 		if req.NewBook.AuthorID != nil {
 			id, err := uuid.Parse(*req.NewBook.AuthorID)
 			if err != nil {
-				WriteErr(w, apperr.Validation("Некорректный author_id", nil))
+				helpers.WriteErr(w, apperr.Validation("Некорректный author_id", nil))
 				return
 			}
 			nb.AuthorID = &id
 		}
 		if req.NewBook.NewAuthor != nil {
-			a := req.NewBook.NewAuthor.toInput()
+			a := req.NewBook.NewAuthor.ToInput()
 			nb.NewAuthor = &a
 		}
-		gids, err := parseGenreIDs(req.NewBook.GenreIDs)
+		gids, err := bookhandlers.ParseGenreIDs(req.NewBook.GenreIDs)
 		if err != nil {
-			WriteErr(w, err)
+			helpers.WriteErr(w, err)
 			return
 		}
 		nb.GenreIDs = gids
 		in.NewBook = nb
 	}
-	ub, err := h.ub.Add(r.Context(), u.ID, in)
+	ub, err := h.Ub.Add(r.Context(), u.ID, in)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusCreated, ub)
-}
-
-type UpdateMyBookRequest struct {
-	Status        *string `json:"status" example:"read"`
-	Rating        *int    `json:"rating" example:"4"`
-	ReadDate      *string `json:"read_date" example:"2024-05-01"`
-	Comment       *string `json:"comment" example:"Перечитал"`
-	ClearRating   bool    `json:"clear_rating" example:"false"`
-	ClearReadDate bool    `json:"clear_read_date" example:"false"`
-	ClearComment  bool    `json:"clear_comment" example:"false"`
+	helpers.WriteJSON(w, http.StatusCreated, ub)
 }
 
 // Update обновляет запись пользователя о книге.
@@ -208,24 +179,24 @@ func (h *MyBooksHandler) Update(w http.ResponseWriter, r *http.Request) {
 	u, _ := middlewares.UserFromCtx(r.Context())
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный id", nil))
 		return
 	}
 	var req UpdateMyBookRequest
-	if err := DecodeJSON(r, &req); err != nil {
-		WriteErr(w, err)
+	if err := helpers.DecodeJSON(r, &req); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
 
-	ub, err := h.ub.Update(r.Context(), u.ID, id, userbooksservice.UpdateMyBookInput{
+	ub, err := h.Ub.Update(r.Context(), u.ID, id, userbooksservice.UpdateMyBookInput{
 		Status: req.Status, Rating: req.Rating, ReadDate: req.ReadDate, Comment: req.Comment,
 		ClearRating: req.ClearRating, ClearReadDate: req.ClearReadDate, ClearComment: req.ClearComment,
 	})
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, ub)
+	helpers.WriteJSON(w, http.StatusOK, ub)
 }
 
 // Delete удаляет запись пользователя о книге.
@@ -243,11 +214,11 @@ func (h *MyBooksHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	u, _ := middlewares.UserFromCtx(r.Context())
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		WriteErr(w, apperr.Validation("Некорректный id", nil))
+		helpers.WriteErr(w, apperr.Validation("Некорректный id", nil))
 		return
 	}
-	if err := h.ub.Delete(r.Context(), u.ID, id); err != nil {
-		WriteErr(w, err)
+	if err := h.Ub.Delete(r.Context(), u.ID, id); err != nil {
+		helpers.WriteErr(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -264,27 +235,10 @@ func (h *MyBooksHandler) Delete(w http.ResponseWriter, r *http.Request) {
 // @Router       /api/my-books/stats [get]
 func (h *MyBooksHandler) Stats(w http.ResponseWriter, r *http.Request) {
 	u, _ := middlewares.UserFromCtx(r.Context())
-	s, err := h.ub.Stats(r.Context(), u.ID)
+	s, err := h.Ub.Stats(r.Context(), u.ID)
 	if err != nil {
-		WriteErr(w, err)
+		helpers.WriteErr(w, err)
 		return
 	}
-	WriteJSON(w, http.StatusOK, s)
-}
-
-func optStr(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
-}
-func optInt(s string) *int {
-	if s == "" {
-		return nil
-	}
-	n, err := strconv.Atoi(s)
-	if err != nil {
-		return nil
-	}
-	return &n
+	helpers.WriteJSON(w, http.StatusOK, s)
 }
