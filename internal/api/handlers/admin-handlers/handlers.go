@@ -1,0 +1,31 @@
+package adminhandlers
+
+import (
+	"net/http"
+	"rate_books/internal/api/handlers/helpers"
+)
+
+// Stats возвращает агрегированную статистику (только администратор).
+//
+// @Summary      Статистика приложения
+// @Tags         Admin
+// @Produce      json
+// @Security     CookieAuth
+// @Success      200  {object}  AdminStatsResponse
+// @Failure      401  {object}  ErrorResponse
+// @Failure      403  {object}  ErrorResponse
+// @Router       /api/admin/stats [get]
+func (h *AdminHandler) Stats(w http.ResponseWriter, r *http.Request) {
+	s, err := h.Admin.Stats(r.Context())
+	if err != nil {
+		helpers.WriteErr(w, err)
+		return
+	}
+	helpers.WriteJSON(w, http.StatusOK, map[string]any{
+		"total_users":      s.TotalUsers,
+		"total_books":      s.TotalBooks,
+		"total_authors":    s.TotalAuthors,
+		"total_genres":     s.TotalGenres,
+		"total_user_books": s.TotalUserBooks,
+	})
+}

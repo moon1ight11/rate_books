@@ -1,57 +1,34 @@
 package logger
 
 import (
-	"fmt"
-	"log/slog"
 	"os"
-	"path/filepath"
-	"rate_books/internal/config"
-
-	"gopkg.in/natefinch/lumberjack.v2"
+	"strings"
 )
 
-type appLogger struct {
-	*slog.Logger
-}
-
-// New создает новый экземпляр логгера
-func NewLogger(cfg config.Config) (Logger, error) {
-	var level slog.Level
-	switch cfg.Logger.Level {
-	case "debug":
-		level = slog.LevelDebug
-	case "info":
-		level = slog.LevelInfo
-	case "error":
-		level = slog.LevelError
-	case "warn":
-		level = slog.LevelWarn
-	default:
-		level = slog.LevelInfo
+func Init(level string, filePath string) {
+	switch strings.ToUpper(level) {
+	case "DEBUG":
+		curLevel = DEBUG
+	case "INFO":
+		curLevel = INFO
+	case "WARN":
+		curLevel = WARN
+	case "ERROR":
+		curLevel = ERROR
 	}
-
-	if cfg.Logger.FilePath != "" {
-		logDir := filepath.Dir(cfg.Logger.FilePath)
-		if err := os.MkdirAll(logDir, 0755); err != nil {
-			return nil, fmt.Errorf("error in NewLogger: %w", err)
+	if filePath != "" {
+		if err := os.MkdirAll(dirOf(filePath), 0o755); err == nil {
+			f, err := os.OpenFile(filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+			if err == nil {
+				file = f
+			}
 		}
 	}
-
-	lumberjackLogger := &lumberjack.Logger{
-		Filename: cfg.Logger.FilePath,
-		MaxSize:  cfg.Logger.MaxSize,
-	}
-
-	opts := &slog.HandlerOptions{
-		Level:     level,
-		AddSource: true,
-	}
-
-	var handler slog.Handler
-	handler = slog.NewTextHandler(lumberjackLogger, opts)
-
-	logger := slog.New(handler)
-	slog.SetDefault(logger)
-
-	return &appLogger{Logger: logger}, nil
 }
+
+func With(kv ...any) Logger { return Logger{prefix: kv} }
+
+func (l Logger) Debug(msg string, kv ...any) { l.log(DEBUG, msg, kv...) }
+func (l Logger) Info(msg string, kv ...any)  { l.log(INFO, msg, kv...) }
+func (l Logger) Warn(msg string, kv ...any)  { l.log(WARN, msg, kv...) }
+func (l Logger) Error(msg string, kv ...any) { l.log(ERROR, msg, kv...) }

@@ -1,0 +1,1806 @@
+basePath: /
+definitions:
+  internal_api_handlers.AddMyBookRequest:
+    properties:
+      book_id:
+        example: 6f1c2b9e-1a2b-4c3d-8e4f-0123456789ab
+        type: string
+      comment:
+        example: Отличная книга
+        type: string
+      new_book:
+        $ref: '#/definitions/internal_api_handlers.NewBookRequest'
+      rating:
+        example: 5
+        type: integer
+      read_date:
+        example: "2024-01-01"
+        type: string
+      status:
+        example: read
+        type: string
+    type: object
+  internal_api_handlers.AdminStatsResponse:
+    properties:
+      total_authors:
+        example: 120
+        type: integer
+      total_books:
+        example: 500
+        type: integer
+      total_genres:
+        example: 20
+        type: integer
+      total_user_books:
+        example: 300
+        type: integer
+      total_users:
+        example: 100
+        type: integer
+    type: object
+  internal_api_handlers.AppErrorBody:
+    properties:
+      code:
+        example: VALIDATION_ERROR
+        type: string
+      details:
+        additionalProperties: {}
+        type: object
+      message:
+        example: Некорректный JSON
+        type: string
+    type: object
+  internal_api_handlers.AuthResponse:
+    properties:
+      user:
+        $ref: '#/definitions/internal_api_handlers.AuthUserInfo'
+    type: object
+  internal_api_handlers.AuthUserInfo:
+    properties:
+      email:
+        example: reader@example.com
+        type: string
+      id:
+        example: 6f1c2b9e-1a2b-4c3d-8e4f-0123456789ab
+        type: string
+      is_admin:
+        example: false
+        type: boolean
+      username:
+        example: reader
+        type: string
+    type: object
+  internal_api_handlers.AuthorListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/rate_books_internal_models.Author'
+        type: array
+      limit:
+        example: 10
+        type: integer
+      page:
+        example: 1
+        type: integer
+      total:
+        example: 42
+        type: integer
+    type: object
+  internal_api_handlers.AuthorRequest:
+    properties:
+      bio:
+        example: Русский писатель
+        type: string
+      birth_date:
+        example: "1828-09-09"
+        type: string
+      country:
+        example: Россия
+        type: string
+      first_name:
+        example: Лев
+        type: string
+      last_name:
+        example: Толстой
+        type: string
+      middle_name:
+        example: Николаевич
+        type: string
+    type: object
+  internal_api_handlers.AuthorResponse:
+    properties:
+      author:
+        $ref: '#/definitions/rate_books_internal_models.Author'
+    type: object
+  internal_api_handlers.Book:
+    properties:
+      author:
+        $ref: '#/definitions/rate_books_internal_models.Author'
+      author_id:
+        type: string
+      cover_path:
+        type: string
+      created_at:
+        type: string
+      created_by:
+        type: string
+      genres:
+        items:
+          $ref: '#/definitions/rate_books_internal_models.Genre'
+        type: array
+      id:
+        type: string
+      readers_count:
+        type: integer
+      release_date:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  internal_api_handlers.BookListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/rate_books_internal_models.Book'
+        type: array
+      limit:
+        example: 10
+        type: integer
+      page:
+        example: 1
+        type: integer
+      total:
+        example: 42
+        type: integer
+    type: object
+  internal_api_handlers.BookRequest:
+    properties:
+      author_id:
+        example: 6f1c2b9e-1a2b-4c3d-8e4f-0123456789ab
+        type: string
+      genre_ids:
+        example:
+        - 7a2c3b9e-1a2b-4c3d-8e4f-0123456789ab
+        items:
+          type: string
+        type: array
+      release_date:
+        example: "1869-01-01"
+        type: string
+      title:
+        example: Война и мир
+        type: string
+    type: object
+  internal_api_handlers.ChangePasswordRequest:
+    properties:
+      confirm_password:
+        example: new-secret-2
+        type: string
+      new_password:
+        example: new-secret-2
+        type: string
+      old_password:
+        example: old-secret-1
+        type: string
+    type: object
+  internal_api_handlers.Cover:
+    properties:
+      book_id:
+        type: string
+      created_at:
+        type: string
+      file_path:
+        type: string
+      source:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  internal_api_handlers.DeleteMeRequest:
+    properties:
+      password:
+        example: secret123
+        type: string
+    type: object
+  internal_api_handlers.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/internal_api_handlers.AppErrorBody'
+    type: object
+  internal_api_handlers.Genre:
+    properties:
+      books_count:
+        type: integer
+      created_at:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  internal_api_handlers.GenreListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/rate_books_internal_models.Genre'
+        type: array
+    type: object
+  internal_api_handlers.GenreRequest:
+    properties:
+      name:
+        example: Фантастика
+        type: string
+    type: object
+  internal_api_handlers.HealthResponse:
+    properties:
+      db:
+        example: ok
+        type: string
+      status:
+        example: ok
+        type: string
+    type: object
+  internal_api_handlers.LoginRequest:
+    properties:
+      email:
+        example: reader@example.com
+        type: string
+      password:
+        example: secret123
+        type: string
+    type: object
+  internal_api_handlers.MergeRequest:
+    properties:
+      duplicate_author_id:
+        example: 7a2c3b9e-1a2b-4c3d-8e4f-0123456789ab
+        type: string
+      primary_author_id:
+        example: 6f1c2b9e-1a2b-4c3d-8e4f-0123456789ab
+        type: string
+    type: object
+  internal_api_handlers.MergeResponse:
+    properties:
+      books_merged:
+        example: 1
+        type: integer
+      books_moved:
+        example: 3
+        type: integer
+      message:
+        example: Авторы объединены
+        type: string
+      primary_author_id:
+        example: 6f1c2b9e-1a2b-4c3d-8e4f-0123456789ab
+        type: string
+    type: object
+  internal_api_handlers.MessageResponse:
+    properties:
+      message:
+        example: Операция выполнена
+        type: string
+    type: object
+  internal_api_handlers.MyBooksListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/rate_books_internal_models.UserBook'
+        type: array
+      limit:
+        example: 10
+        type: integer
+      page:
+        example: 1
+        type: integer
+      total:
+        example: 42
+        type: integer
+    type: object
+  internal_api_handlers.MyStats:
+    properties:
+      avgRating:
+        format: float64
+        type: number
+      booksByGenre:
+        items:
+          $ref: '#/definitions/rate_books_internal_repos_stats.GenreStat'
+        type: array
+      booksByReleaseYear:
+        items:
+          $ref: '#/definitions/rate_books_internal_repos_stats.ReleaseYearStat'
+        type: array
+      booksByYear:
+        items:
+          $ref: '#/definitions/rate_books_internal_repos_stats.YearStat'
+        type: array
+      newestBook:
+        $ref: '#/definitions/rate_books_internal_repos_stats.BookBriefStat'
+      oldestBook:
+        $ref: '#/definitions/rate_books_internal_repos_stats.BookBriefStat'
+      topAuthorsByCount:
+        items:
+          $ref: '#/definitions/rate_books_internal_repos_stats.AuthorCountStat'
+        type: array
+      topAuthorsByRating:
+        items:
+          $ref: '#/definitions/rate_books_internal_repos_stats.AuthorRatingStat'
+        type: array
+      totalRead:
+        type: integer
+      totalWantToRead:
+        type: integer
+    type: object
+  internal_api_handlers.NewBookRequest:
+    properties:
+      author_id:
+        example: 7a2c3b9e-1a2b-4c3d-8e4f-0123456789ab
+        type: string
+      genre_ids:
+        example:
+        - 8b3c4b9e-1a2b-4c3d-8e4f-0123456789ab
+        items:
+          type: string
+        type: array
+      new_author:
+        $ref: '#/definitions/internal_api_handlers.AuthorRequest'
+      release_date:
+        example: "2020-01-01"
+        type: string
+      title:
+        example: Новая книга
+        type: string
+    type: object
+  internal_api_handlers.RegisterRequest:
+    properties:
+      confirm_password:
+        example: secret123
+        type: string
+      email:
+        example: reader@example.com
+        type: string
+      password:
+        example: secret123
+        type: string
+      username:
+        example: reader
+        type: string
+    type: object
+  internal_api_handlers.UpdateMeRequest:
+    properties:
+      birth_date:
+        example: "1990-01-01"
+        type: string
+      email:
+        example: reader@example.com
+        type: string
+      username:
+        example: reader
+        type: string
+    type: object
+  internal_api_handlers.UpdateMyBookRequest:
+    properties:
+      clear_comment:
+        example: false
+        type: boolean
+      clear_rating:
+        example: false
+        type: boolean
+      clear_read_date:
+        example: false
+        type: boolean
+      comment:
+        example: Перечитал
+        type: string
+      rating:
+        example: 4
+        type: integer
+      read_date:
+        example: "2024-05-01"
+        type: string
+      status:
+        example: read
+        type: string
+    type: object
+  internal_api_handlers.User:
+    properties:
+      birth_date:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      is_admin:
+        type: boolean
+      updated_at:
+        type: string
+      username:
+        type: string
+    type: object
+  internal_api_handlers.UserBook:
+    properties:
+      book:
+        $ref: '#/definitions/rate_books_internal_models.Book'
+      book_id:
+        type: string
+      comment:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      rating:
+        type: integer
+      read_date:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  internal_api_handlers.UserListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/rate_books_internal_models.User'
+        type: array
+      limit:
+        example: 10
+        type: integer
+      page:
+        example: 1
+        type: integer
+      total:
+        example: 42
+        type: integer
+    type: object
+  rate_books_internal_models.Author:
+    properties:
+      bio:
+        type: string
+      birth_date:
+        type: string
+      books_count:
+        type: integer
+      country:
+        type: string
+      created_at:
+        type: string
+      created_by:
+        type: string
+      first_name:
+        type: string
+      id:
+        type: string
+      last_name:
+        type: string
+      middle_name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  rate_books_internal_models.Book:
+    properties:
+      author:
+        $ref: '#/definitions/rate_books_internal_models.Author'
+      author_id:
+        type: string
+      cover_path:
+        type: string
+      created_at:
+        type: string
+      created_by:
+        type: string
+      genres:
+        items:
+          $ref: '#/definitions/rate_books_internal_models.Genre'
+        type: array
+      id:
+        type: string
+      readers_count:
+        type: integer
+      release_date:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  rate_books_internal_models.Genre:
+    properties:
+      books_count:
+        type: integer
+      created_at:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  rate_books_internal_models.User:
+    properties:
+      birth_date:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      is_admin:
+        type: boolean
+      updated_at:
+        type: string
+      username:
+        type: string
+    type: object
+  rate_books_internal_models.UserBook:
+    properties:
+      book:
+        $ref: '#/definitions/rate_books_internal_models.Book'
+      book_id:
+        type: string
+      comment:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      rating:
+        type: integer
+      read_date:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  rate_books_internal_repos_stats.AuthorCountStat:
+    properties:
+      author:
+        type: string
+      count:
+        type: integer
+    type: object
+  rate_books_internal_repos_stats.AuthorRatingStat:
+    properties:
+      author:
+        type: string
+      avgRating:
+        format: float64
+        type: number
+      count:
+        type: integer
+    type: object
+  rate_books_internal_repos_stats.BookBriefStat:
+    properties:
+      author:
+        type: string
+      releaseDate:
+        type: string
+      title:
+        type: string
+    type: object
+  rate_books_internal_repos_stats.GenreStat:
+    properties:
+      count:
+        type: integer
+      genre:
+        type: string
+    type: object
+  rate_books_internal_repos_stats.ReleaseYearStat:
+    properties:
+      count:
+        type: integer
+      year:
+        type: integer
+    type: object
+  rate_books_internal_repos_stats.YearStat:
+    properties:
+      avgRating:
+        format: float64
+        type: number
+      count:
+        type: integer
+      year:
+        type: integer
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: REST API сервиса Rate Books.
+  title: Rate Books API
+  version: "1.0"
+paths:
+  /api/admin/stats:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.AdminStatsResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Статистика приложения
+      tags:
+      - Admin
+  /api/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Проверяет email и пароль, выставляет cookie access_token и csrf_token.
+      parameters:
+      - description: Учётные данные
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.AuthResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      summary: Вход
+      tags:
+      - Auth
+  /api/auth/logout:
+    post:
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Выход
+      tags:
+      - Auth
+  /api/auth/password:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Пароли
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.ChangePasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Смена пароля
+      tags:
+      - Auth
+  /api/auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Создаёт пользователя и выставляет cookie access_token и csrf_token.
+      parameters:
+      - description: Данные регистрации
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_api_handlers.AuthResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      summary: Регистрация пользователя
+      tags:
+      - Auth
+  /api/authors:
+    get:
+      parameters:
+      - description: Поиск по имени/фамилии
+        in: query
+        name: search
+        type: string
+      - description: Номер страницы
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы (1-100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.AuthorListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Список авторов
+      tags:
+      - Authors
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Данные автора
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.AuthorRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_api_handlers.AuthorResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Создать автора
+      tags:
+      - Authors
+  /api/authors/{id}:
+    delete:
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: UUID автора
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Удалить автора
+      tags:
+      - Admin
+    get:
+      parameters:
+      - description: UUID автора
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.AuthorResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Автор по id
+      tags:
+      - Authors
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: UUID автора
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Данные автора
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.AuthorRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.AuthorResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Обновить автора
+      tags:
+      - Admin
+  /api/authors/{id}/books:
+    get:
+      parameters:
+      - description: UUID автора
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Номер страницы
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы (1-100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.BookListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Книги автора
+      tags:
+      - Authors
+  /api/authors/merge:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Авторы для слияния
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.MergeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.MergeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Слияние авторов
+      tags:
+      - Admin
+  /api/books:
+    get:
+      parameters:
+      - description: Поиск по названию
+        in: query
+        name: search
+        type: string
+      - description: UUID автора
+        in: query
+        name: author_id
+        type: string
+      - description: UUID жанра
+        in: query
+        name: genre_id
+        type: string
+      - description: all — все книги (только для админа)
+        in: query
+        name: scope
+        type: string
+      - description: Номер страницы
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы (1-100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.BookListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Список книг
+      tags:
+      - Books
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Данные книги
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.BookRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_api_handlers.Book'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Создать книгу
+      tags:
+      - Books
+  /api/books/{id}:
+    delete:
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: UUID книги
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Удалить книгу
+      tags:
+      - Admin
+    get:
+      parameters:
+      - description: UUID книги
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.Book'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Книга по id
+      tags:
+      - Books
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: UUID книги
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Данные книги
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.BookRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.Book'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Обновить книгу
+      tags:
+      - Admin
+  /api/covers/{book_id}:
+    delete:
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: UUID книги
+        in: path
+        name: book_id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Удалить обложку
+      tags:
+      - Admin
+    get:
+      parameters:
+      - description: UUID книги
+        in: path
+        name: book_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.Cover'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Обложка книги
+      tags:
+      - Covers
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: UUID книги
+        in: path
+        name: book_id
+        required: true
+        type: string
+      - description: Изображение обложки (JPEG/PNG)
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.Cover'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Загрузить обложку
+      tags:
+      - Admin
+  /api/genres:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.GenreListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Список жанров
+      tags:
+      - Genres
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Данные жанра
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.GenreRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_api_handlers.Genre'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Создать жанр
+      tags:
+      - Genres
+  /api/genres/{id}:
+    delete:
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: UUID жанра
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Удалить жанр
+      tags:
+      - Admin
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: UUID жанра
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Данные жанра
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.GenreRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.Genre'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Обновить жанр
+      tags:
+      - Admin
+  /api/my-books:
+    get:
+      description: Список книг текущего пользователя с фильтрацией и сортировкой.
+      parameters:
+      - description: Статус чтения (want_to_read/reading/read)
+        in: query
+        name: status
+        type: string
+      - description: Поиск по названию
+        in: query
+        name: search
+        type: string
+      - description: Поле сортировки
+        in: query
+        name: sort
+        type: string
+      - description: UUID жанров через запятую
+        in: query
+        name: genre_ids
+        type: string
+      - description: UUID автора
+        in: query
+        name: author_id
+        type: string
+      - description: Дата прочтения с (YYYY-MM-DD)
+        in: query
+        name: read_date_from
+        type: string
+      - description: Дата прочтения по (YYYY-MM-DD)
+        in: query
+        name: read_date_to
+        type: string
+      - description: Дата издания с (YYYY-MM-DD)
+        in: query
+        name: release_date_from
+        type: string
+      - description: Дата издания по (YYYY-MM-DD)
+        in: query
+        name: release_date_to
+        type: string
+      - description: Рейтинг от
+        in: query
+        name: rating_from
+        type: integer
+      - description: Рейтинг до
+        in: query
+        name: rating_to
+        type: integer
+      - description: Номер страницы
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы (1-100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.MyBooksListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Мои книги
+      tags:
+      - MyBooks
+    post:
+      consumes:
+      - application/json
+      description: Добавляет существующую книгу (book_id) либо новую (new_book) в
+        список пользователя.
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Данные записи
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.AddMyBookRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_api_handlers.UserBook'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Добавить книгу
+      tags:
+      - MyBooks
+  /api/my-books/{id}:
+    delete:
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: UUID записи
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Удалить мою книгу
+      tags:
+      - MyBooks
+    get:
+      parameters:
+      - description: UUID записи
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.UserBook'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Моя книга по id
+      tags:
+      - MyBooks
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: UUID записи
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Изменяемые поля
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.UpdateMyBookRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.UserBook'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Обновить мою книгу
+      tags:
+      - MyBooks
+  /api/my-books/stats:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.MyStats'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Моя статистика
+      tags:
+      - MyBooks
+  /api/users:
+    get:
+      parameters:
+      - description: Поиск по username/email
+        in: query
+        name: search
+        type: string
+      - description: Номер страницы
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы (1-100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.UserListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Список пользователей
+      tags:
+      - Admin
+  /api/users/{id}:
+    delete:
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: UUID пользователя
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Удалить пользователя
+      tags:
+      - Admin
+  /api/users/me:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Подтверждение паролем
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.DeleteMeRequest'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Удалить аккаунт
+      tags:
+      - Users
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.User'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Профиль текущего пользователя
+      tags:
+      - Users
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: CSRF-токен
+        in: header
+        name: X-CSRF-Token
+        required: true
+        type: string
+      - description: Новые поля профиля
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_api_handlers.UpdateMeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.User'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/internal_api_handlers.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Обновить профиль
+      tags:
+      - Users
+  /health:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handlers.HealthResponse'
+      summary: Проверка здоровья
+      tags:
+      - Health
+securityDefinitions:
+  CookieAuth:
+    in: cookie
+    name: access_token
+    type: apiKey
+swagger: "2.0"

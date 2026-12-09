@@ -1,5 +1,25 @@
+.env
+.env.*
+!.env.example
 config.yaml
+config.yml
+
+/ratebooks
+/ratebooks.exe
+/bin/
+/dist/
+
+*.test
+*.out
+coverage.*
+vendor/
 
 temp_files/
 logs/
+uploads/
 *.log
+
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

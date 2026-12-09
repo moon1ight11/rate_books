@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+temp_files
+uploads
+logs
+*.log
+docs
+front/node_modules
+front/dist
+.idea
+.vscode
+**/*.test
+coverage.*

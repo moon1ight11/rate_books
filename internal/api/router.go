@@ -1,138 +1,153 @@
 package api
 
 import (
-	"fmt"
+	"net/http"
+	"path/filepath"
 	"rate_books/internal/api/handlers"
-	"rate_books/internal/api/jwt"
 	"rate_books/internal/api/middlewares"
-	"rate_books/internal/config"
-	"rate_books/pkg/logger"
+	"regexp"
 
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/cors"
+	"github.com/go-chi/chi/v5"
 )
 
-type Router struct {
-	cfg            *config.Config
-	logger         logger.Logger
-	authHandler    *handlers.AuthHandler
-	usersHandler   *handlers.UsersHandler
-	booksHandler   *handlers.BooksHandler
-	authorsHandler *handlers.AuthorsHandler
-	jwtService     jwt.TokenService
-	engine         *fiber.App
+var (
+	coverNameRe       = regexp.MustCompile(`^[a-f0-9-]+\.jpg$`)
+	authorPhotoNameRe = regexp.MustCompile(`^[a-f0-9-]+\.jpg$`)
+)
+
+type Deps struct {
+	Handlers       *handlers.Handlers
+	JWT            middlewares.JWTProvider
+	Frontend       string
+	UploadDir      string
+	AuthorPhotoDir string
+	DevMode        bool
 }
 
-func NewRouter(
-	cfg *config.Config,
-	authHandler *handlers.AuthHandler,
-	usersHandler *handlers.UsersHandler,
-	booksHandler *handlers.BooksHandler,
-	authorsHandler *handlers.AuthorsHandler,
-	jwtService jwt.TokenService,
-	logger logger.Logger,
-) *Router {
-	return &Router{
-		cfg:            cfg,
-		authHandler:    authHandler,
-		usersHandler:   usersHandler,
-		booksHandler:   booksHandler,
-		authorsHandler: authorsHandler,
-		jwtService:     jwtService,
-		logger:         logger,
-		engine: fiber.New(fiber.Config{
-			ErrorHandler: func(c *fiber.Ctx, err error) error {
-				code := fiber.StatusInternalServerError
-				if e, ok := err.(*fiber.Error); ok {
-					code = e.Code
-				}
-				return c.Status(code).JSON(fiber.Map{
-					"error": err.Error(),
-				})
-			},
-		}),
+func New(d Deps) http.Handler {
+	r := chi.NewRouter()
+
+	r.Use(middlewares.RequestID)
+	r.Use(middlewares.Logger)
+	r.Use(middlewares.Recoverer)
+	r.Use(middlewares.CORS(d.Frontend))
+
+	r.Get("/health", d.Handlers.Health.Health)
+
+	r.Route("/api/auth", func(r chi.Router) {
+		r.Group(func(r chi.Router) {
+			r.Use(middlewares.CSRF(csrfExempt))
+			r.Post("/register", d.Handlers.Auth.Register)
+			r.Post("/login", d.Handlers.Auth.Login)
+		})
+		r.Group(func(r chi.Router) {
+			r.Use(middlewares.Auth(d.JWT))
+			r.Use(middlewares.RequireAuth)
+			r.Use(middlewares.CSRF(csrfExempt))
+			r.Post("/logout", d.Handlers.Auth.Logout)
+			r.Put("/password", d.Handlers.Auth.ChangePassword)
+		})
+	})
+
+	r.Route("/api", func(r chi.Router) {
+		r.Use(middlewares.Auth(d.JWT))
+		r.Use(middlewares.RequireAuth)
+		r.Use(middlewares.CSRF(csrfExempt))
+
+		r.Get("/users/me", d.Handlers.Users.GetMe)
+		r.Put("/users/me", d.Handlers.Users.UpdateMe)
+		r.Delete("/users/me", d.Handlers.Users.DeleteMe)
+
+		r.Get("/my-books", d.Handlers.MyBooks.List)
+		r.Post("/my-books", d.Handlers.MyBooks.Add)
+		r.Get("/my-books/stats", d.Handlers.MyBooks.Stats)
+		r.Get("/my-books/{id}", d.Handlers.MyBooks.Get)
+		r.Put("/my-books/{id}", d.Handlers.MyBooks.Update)
+		r.Delete("/my-books/{id}", d.Handlers.MyBooks.Delete)
+
+		r.Get("/authors", d.Handlers.Authors.List)
+		r.Post("/authors", d.Handlers.Authors.Create)
+		r.Get("/authors/{id}", d.Handlers.Authors.Get)
+		r.Get("/authors/{id}/books", d.Handlers.Authors.ListBooks)
+
+		r.Get("/books", d.Handlers.Books.List)
+		r.Post("/books", d.Handlers.Books.Create)
+		r.Get("/books/{id}", d.Handlers.Books.Get)
+
+		r.Get("/genres", d.Handlers.Genres.List)
+		r.Post("/genres", d.Handlers.Genres.Create)
+
+		r.Get("/covers/{book_id}", d.Handlers.Covers.Get)
+		r.Get("/covers/{book_id}/candidates", d.Handlers.Covers.Candidates)
+
+		r.Group(func(r chi.Router) {
+			r.Use(middlewares.RequireAdmin)
+
+			r.Get("/users", d.Handlers.Users.List)
+			r.Delete("/users/{id}", d.Handlers.Users.AdminDelete)
+
+			r.Put("/authors/{id}", d.Handlers.Authors.Update)
+			r.Delete("/authors/{id}", d.Handlers.Authors.Delete)
+			r.Post("/authors/{id}/photo", d.Handlers.Authors.UploadPhoto)
+			r.Delete("/authors/{id}/photo", d.Handlers.Authors.DeletePhoto)
+			r.Post("/authors/merge", d.Handlers.Authors.Merge)
+
+			r.Put("/books/{id}", d.Handlers.Books.Update)
+			r.Delete("/books/{id}", d.Handlers.Books.Delete)
+			r.Post("/books/merge", d.Handlers.Books.MergeBooks)
+
+			r.Put("/genres/{id}", d.Handlers.Genres.Update)
+			r.Delete("/genres/{id}", d.Handlers.Genres.Delete)
+
+			r.Post("/covers/{book_id}", d.Handlers.Covers.Upload)
+			r.Delete("/covers/{book_id}", d.Handlers.Covers.Delete)
+			r.Post("/covers/{book_id}/candidates/{idx}/select", d.Handlers.Covers.SelectCandidate)
+
+			r.Get("/admin/stats", d.Handlers.Admin.Stats)
+		})
+	})
+
+	r.Get("/uploads/covers/{filename}", func(w http.ResponseWriter, r *http.Request) {
+		name := chi.URLParam(r, "filename")
+		if !coverNameRe.MatchString(name) {
+			http.NotFound(w, r)
+			return
+		}
+		full := filepath.Join(d.UploadDir, name)
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		http.ServeFile(w, r, full)
+	})
+
+	r.Get("/uploads/authors/{filename}", func(w http.ResponseWriter, r *http.Request) {
+		name := chi.URLParam(r, "filename")
+		if !authorPhotoNameRe.MatchString(name) {
+			http.NotFound(w, r)
+			return
+		}
+		full := filepath.Join(d.AuthorPhotoDir, name)
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		http.ServeFile(w, r, full)
+	})
+
+	r.Get("/static/placeholder.jpg", func(w http.ResponseWriter, r *http.Request) {
+		ServePlaceholder(w, r)
+	})
+
+	if d.DevMode {
+		mountSwagger(r)
 	}
+
+	return r
 }
 
-func (r *Router) Run() error {
-	return r.engine.Listen(fmt.Sprintf("%s:%s", r.cfg.Server.Host, r.cfg.Server.Port))
+func csrfExempt(path string) bool {
+	switch path {
+	case "/api/auth/register", "/api/auth/login":
+		return true
+	}
+	return false
 }
 
-func (r *Router) Shutdown() error {
-	return r.engine.Shutdown()
-}
-
-func (r *Router) Init() {
-	// мидлвара для корсы
-	r.engine.Use(cors.New(cors.Config{
-		AllowOrigins:     "http://localhost:3000",
-		AllowCredentials: true,
-		AllowHeaders:     "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, Accept, Origin, Cache-Control, X-Requested-With",
-		AllowMethods:     "POST, OPTIONS, GET, PUT, PATCH, DELETE",
-	}))
-
-	// группировка роутов
-	api := r.engine.Group("/api/v1")
-
-	authGroup := api.Group("/auth")
-	publicGroup := api.Group("/public")
-	basicGroup := api.Group("/private/basic")
-	adminGroup := api.Group("/private/admin")
-
-	// аутентификация
-	basicGroup.Use(middlewares.Auth(r.jwtService, r.logger))
-	adminGroup.Use(middlewares.Auth(r.jwtService, r.logger))
-
-	// проверка ролей
-	basicGroup.Use(middlewares.AuthUser(r.logger))
-	adminGroup.Use(middlewares.AuthAdmin(r.logger))
-
-	// ... // ... ПУБЛИЧНЫЕ РУЧКИ // ... // ...
-	// Книги с наивысшим средним рейтингом
-	publicGroup.Get("/books/top", r.booksHandler.TopTenBooks)
-	// Авторы с наивысшим средним рейтингом
-	publicGroup.Get("/authors/top", r.authorsHandler.TopTenAuthors)
-
-	// ... // ... АУТЕНТИФИКАЦИЯ // ... // ...
-	// Регистрация
-	authGroup.Post("/sign-up", r.authHandler.SignUp)
-	// Авторизация
-	authGroup.Post("/sign-in", r.authHandler.SignIn)
-	// Разлогин
-	authGroup.Get("/sign-out", r.authHandler.SignOut)
-
-	// ... // ... ЮЗЕРСКИЕ РУЧКИ // ... // ...
-	// Юзеры
-	basicGroup.Get("/users", r.usersHandler.GetUser)
-	basicGroup.Patch("/users", r.usersHandler.UpdateUser)
-	basicGroup.Delete("/users", r.usersHandler.DeleteUser)
-
-	// Книги
-	basicGroup.Post("/users/books", r.booksHandler.CreateBook)
-	basicGroup.Get("/users/books", r.booksHandler.GetAllUserBooks)
-	basicGroup.Get("/users/books/:book_id", r.booksHandler.GetOneBook)
-	basicGroup.Patch("/users/books/:book_id", r.booksHandler.UpdateBook)
-	basicGroup.Delete("/users/books/:book_id", r.booksHandler.DeleteBook)
-
-	// Авторы
-	basicGroup.Post("/users/authors", r.authorsHandler.CreateAuthor)
-	basicGroup.Get("/authors", r.authorsHandler.GetAllAuthors)
-	basicGroup.Get("/users/authors", r.authorsHandler.GetAllUserAuthors)
-	basicGroup.Get("/users/authors/:author_id", r.authorsHandler.GetAuthorById)
-
-	// ... // ... АДМИНСКИЕ РУЧКИ // ... // ...
-	// Юзеры
-	adminGroup.Post("/users", r.usersHandler.CreateAdmin)
-	adminGroup.Get("/users", r.usersHandler.GetAllUsers)
-	adminGroup.Get("/users/:user_id", r.usersHandler.GetOneUser)
-	adminGroup.Patch("/users/:user_id", r.usersHandler.UpdateRole)
-	adminGroup.Delete("/users/:user_id", r.usersHandler.DeleteOneUser)
-
-	// Книги
-	adminGroup.Get("/books", r.booksHandler.GetAllBooks)
-	adminGroup.Patch("/books", r.booksHandler.UpdateAnyBook)
-	adminGroup.Delete("/books/:book_id", r.booksHandler.DeleteAnyBook)
-
-	// Авторы
-	adminGroup.Patch("/authors/:author_id", r.authorsHandler.UpdateAuthor)
+func mountSwagger(r chi.Router) {
+	// Swagger UI подключается отдельным слоем в окружении разработки.
 }
